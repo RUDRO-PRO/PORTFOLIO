@@ -67,3 +67,6 @@ External demo availability and hosting deployment were not tested. Start the dev
 All ten event photographs are included: HackNex (2), IEM Hacktoberfest (2), Build with AI (1), Hyperfusion (3), and Crazy Build (2). Open any photograph for the keyboard-accessible gallery (arrow keys and Escape). Continuous motion can be paused with the Motion control; system reduced-motion preferences are respected.
 
 The résumé is included at `public/resume.pdf`; LeetCode links point to https://leetcode.com/u/RUDROO/. Edit profile, project URLs/thumbnails, and event photo arrays in `src/data/portfolioConfig.js`. Project thumbnails fall back to illustrative covers until supplied. Original full-resolution event photos are preserved.
+
+
+Latest refinements: corrected 36-hour HackNex and merged AKI HACKS event, unnumbered About cards, ordered experience roles, section-aware cursor, and draggable globe (arrow keys also supported). CV and LeetCode are configured. Run npm run dev, then check the printed localhost URL.

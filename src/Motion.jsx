@@ -1,57 +1,245 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { cursorLabels } from './data/portfolioConfig';
 
-export function MotionLayer() {
-  const cursor = useRef(null);
-  const { pathname } = useLocation();
-  const [paused, setPaused] = useState(false);
-  useEffect(() => {
-    document.documentElement.classList.toggle('motion-paused', paused);
-    document.documentElement.classList.toggle('home-route', pathname === '/');
-    const media = matchMedia('(prefers-reduced-motion: reduce)');
-    const observer = new IntersectionObserver(entries => entries.forEach(e => { if(e.isIntersecting) { e.target.classList.add('revealed'); observer.unobserve(e.target); } }), { threshold: .08 });
-    document.querySelectorAll('.section-heading,.timeline-row,.project-card,.event-card,.skill-group,.about-bento article').forEach(el => { el.classList.add('reveal'); observer.observe(el); });
-    let frame, x = 0, y = 0, tx = 0, ty = 0, visible = false;
-    const move = e => {
-      if(e.pointerType === 'touch' || media.matches || paused) return;
-      tx = Math.min(e.clientX + 20, innerWidth - 190); ty = Math.min(e.clientY + 24, innerHeight - 45);
-      if(!visible) { x = tx; y = ty; visible = true; }
-      cursor.current.style.opacity = '1';
-      cursor.current.textContent = e.target.closest('.event-card') ? 'Explore the memories ↗' : e.target.closest('.project-card') ? 'Take a closer look ↗' : 'Hey, this is me ✌';
-      document.documentElement.style.setProperty('--pointer-x', `${(e.clientX / innerWidth - .5) * 14}px`);
-    };
-    const leave = () => { visible = false; if(cursor.current) cursor.current.style.opacity = '0'; };
-    const tick = () => { x += (tx-x)*.15; y += (ty-y)*.15; if(cursor.current) cursor.current.style.transform = `translate3d(${x}px,${y}px,0)`; frame = requestAnimationFrame(tick); };
-    if(!paused && !media.matches && matchMedia('(pointer: fine)').matches) frame = requestAnimationFrame(tick);
-    else leave();
-    window.addEventListener('pointermove', move); document.addEventListener('pointerleave', leave); window.addEventListener('blur', leave);
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); window.removeEventListener('pointermove',move); document.removeEventListener('pointerleave',leave); window.removeEventListener('blur',leave); };
-  }, [pathname, paused]);
-  return <><div className="cosmic-dust" aria-hidden="true" /><div ref={cursor} className="live-cursor" aria-hidden="true" /><button className="motion-control" onClick={() => setPaused(!paused)} aria-pressed={paused}>{paused ? '▶ Motion' : 'Ⅱ Motion'}</button></>;
+// ─── Section → cursor label map ───────────────────────────────────────────────
+const SECTION_LABELS = {
+  home:        cursorLabels.hero,
+  about:       cursorLabels.about,
+  experience:  cursorLabels.experience,
+  hackathons:  cursorLabels.hackathons,
+  skills:      cursorLabels.skills,
+  work:        cursorLabels.work,
+  contact:     cursorLabels.contact,
+};
+
+function getSectionLabel(el) {
+  if (el.closest('.event-card'))   return cursorLabels.event;
+  if (el.closest('.project-card')) return cursorLabels.project;
+  let node = el;
+  while (node && node !== document.body) {
+    const id = node.id;
+    if (id && SECTION_LABELS[id]) return SECTION_LABELS[id];
+    node = node.parentElement;
+  }
+  return null;
 }
 
-// Coarse geographic silhouettes create a dotted land mask without a texture request.
-const continents = [[[-168,70],[-130,72],[-105,55],[-60,48],[-82,24],[-100,17],[-125,48]], [[-80,12],[-48,0],[-35,-10],[-53,-36],[-70,-55],[-78,-15]], [[-18,35],[10,38],[35,30],[50,10],[32,-30],[18,-35],[-3,-5]], [[-10,36],[-12,60],[40,72],[100,75],[170,60],[140,35],[105,0],[75,8],[45,35]], [[112,-12],[138,-10],[155,-25],[145,-40],[115,-35]], [[-52,60],[-20,80],[-55,83]], [[45,-13],[50,-25],[45,-25]]];
-function inside(x,y,poly) { let yes=false; for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a[1]>y)!==(b[1]>y))&&(x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]))yes=!yes;} return yes; }
-export function RotatingGlobe() {
-  const ref = useRef(null);
+// ─── Scroll-based active section tracker ─────────────────────────────────────
+function useActiveSection() {
+  const [active, setActive] = useState('home');
+  const {pathname} = useLocation();
   useEffect(() => {
-    const canvas=ref.current, ctx=canvas.getContext('2d'); if(!ctx)return;
-    const dpr=Math.min(devicePixelRatio,2); canvas.width=540*dpr; canvas.height=490*dpr; ctx.scale(dpr,dpr);
-    const points=[]; for(let lat=-80;lat<=80;lat+=5)for(let lon=-180;lon<180;lon+=5)points.push({lat:lat*Math.PI/180,lon:lon*Math.PI/180,land:continents.some(p=>inside(lon,lat,p))});
-    const media=matchMedia('(prefers-reduced-motion: reduce)'); let frame, angle=-1.1,last=0,visible=true;
-    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;}); observer.observe(canvas);
-    const draw=time=>{
-      const delta=last?Math.min(time-last,50):0;last=time;
-      if(visible){
-        if(!media.matches&&!document.documentElement.classList.contains('motion-paused'))angle+=delta*.000075;
-        ctx.clearRect(0,0,540,490);
-        const project=(lat,lon)=>{const l=lon+angle;return {x:270+185*Math.cos(lat)*Math.sin(l),y:245-185*Math.sin(lat),z:Math.cos(lat)*Math.cos(l)};};
-        points.forEach(p=>{const v=project(p.lat,p.lon);if(v.z<0)return;ctx.beginPath();ctx.arc(v.x,v.y,p.land?1.65: .7,0,Math.PI*2);ctx.fillStyle=p.land?`rgba(195,199,203,${.25+v.z*.65})`:`rgba(90,100,110,${.12+v.z*.2})`;ctx.fill();});
-        const kol=project(22.57*Math.PI/180,88.36*Math.PI/180);if(kol.z>0){ctx.fillStyle='#ff663e';ctx.beginPath();ctx.arc(kol.x,kol.y,4,0,Math.PI*2);ctx.fill();ctx.font='11px monospace';ctx.fillText('KOLKATA',kol.x+12,kol.y-10);}
+    const ids = ['home', 'about', 'experience', 'hackathons', 'skills', 'work', 'contact'];
+    const els = ids.map(id => document.getElementById(id)).filter(Boolean);
+    const obs = new IntersectionObserver(
+      entries => { entries.forEach(e => { if (e.isIntersecting) setActive(e.target.id); }); },
+      { rootMargin: '-35% 0px -55% 0px' }
+    );
+    els.forEach(el => obs.observe(el));
+    return () => obs.disconnect();
+  }, [pathname]);
+  return active;
+}
+
+// ─── Coarse land-silhouette polygons for the dot globe ───────────────────────
+const CONTINENTS = [
+  [[-168,70],[-130,72],[-105,55],[-60,48],[-82,24],[-100,17],[-125,48]],
+  [[-80,12],[-48,0],[-35,-10],[-53,-36],[-70,-55],[-78,-15]],
+  [[-18,35],[10,38],[35,30],[50,10],[32,-30],[18,-35],[-3,-5]],
+  [[-10,36],[-12,60],[40,72],[100,75],[170,60],[140,35],[105,0],[75,8],[45,35]],
+  [[112,-12],[138,-10],[155,-25],[145,-40],[115,-35]],
+  [[-52,60],[-20,80],[-55,83]],
+  [[45,-13],[50,-25],[45,-25]],
+];
+
+function inside(x, y, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if (((a[1] > y) !== (b[1] > y)) && (x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]))
+      inside = !inside;
+  }
+  return inside;
+}
+
+// ─── Rotating Dot Globe ───────────────────────────────────────────────────────
+export function RotatingGlobe() {
+  const canvasRef = useRef(null);
+  const drag = useRef({active:false,x:0,y:0,dx:0,dy:0,vx:0,vy:0,moved:0,time:0});
+  const release = e => {
+    const state=drag.current;
+    if(!state.active)return;
+    state.active=false;
+    if(e.type==='pointercancel' || performance.now()-state.time>120){state.vx=0;state.vy=0;}
+    if(state.moved<3 && e.type==='pointerup')state.dx+=.16;
+    if(e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+  };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = Math.min(devicePixelRatio, 2);
+    const W = 540, H = 490;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.scale(dpr, dpr);
+
+    const points = [];
+    for (let lat = -80; lat <= 80; lat += 4.5) {
+      for (let lon = -180; lon < 180; lon += 4.5) {
+        points.push({
+          lat: lat * Math.PI / 180,
+          lon: lon * Math.PI / 180,
+          land: CONTINENTS.some(p => inside(lon, lat, p)),
+        });
       }
-      frame=requestAnimationFrame(draw);
-    }; frame=requestAnimationFrame(draw);return()=>{cancelAnimationFrame(frame);observer.disconnect();};
-  },[]);
-  return <div className="globe-wrap" role="img" aria-label="Rotating dotted Earth with a marker at Kolkata, West Bengal"><svg className="orbital-dial" viewBox="0 0 540 490" aria-hidden="true"><defs><path id="degree-ring" d="M270,20a225,225 0 1,1 -1,0" /></defs><g className="dial-spin"><circle cx="270" cy="245" r="225" fill="none" stroke="#636368" strokeDasharray="1 10"/><text fill="#999" fontSize="11" letterSpacing="10"><textPath href="#degree-ring">000 · 030 · 060 · 090 · 120 · 150 · 180 · 210 · 240 · 270 · 300 · 330 ·</textPath></text></g><g className="ring-spin"><ellipse cx="270" cy="245" rx="260" ry="95" fill="none" stroke="#585052"/><circle cx="530" cy="245" r="4" fill="#ff663e"/></g><circle cx="270" cy="245" r="205" fill="none" stroke="#29292f"/></svg><canvas ref={ref} className="earth-canvas" /></div>;
+    }
+
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    let frame, angle = -1.1, tilt=0, last = 0, visible = true;
+    const KOL_LAT = 22.57 * Math.PI / 180;
+    const KOL_LON = 88.36 * Math.PI / 180;
+
+    const obs = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
+    obs.observe(canvas);
+
+    const project = (lat, lon) => {
+      const l = lon + angle;
+      const x=Math.cos(lat)*Math.sin(l), y=Math.sin(lat), z=Math.cos(lat)*Math.cos(l);
+      const ry=y*Math.cos(tilt)-z*Math.sin(tilt), rz=y*Math.sin(tilt)+z*Math.cos(tilt);
+      return {x:W/2+185*x,y:H/2-185*ry,z:rz};
+    };
+
+    let pulse = 0;
+
+    const draw = (time) => {
+      const delta = last ? Math.min(time - last, 50) : 0;
+      last = time;
+      if(!media.matches && !document.documentElement.classList.contains('motion-paused')) pulse = (pulse + delta * 0.003) % (Math.PI * 2);
+
+      if (visible) {
+        const paused = document.documentElement.classList.contains('motion-paused');
+        const state=drag.current;
+        angle+=state.dx;tilt=Math.max(-1.2,Math.min(1.2,tilt+state.dy));state.dx=0;state.dy=0;
+        if(!state.active){
+          if(media.matches || paused){state.vx=0;state.vy=0;}
+          else {
+            const step=delta/16.667;
+            angle+=state.vx*step;tilt=Math.max(-1.2,Math.min(1.2,tilt+state.vy*step));
+            state.vx*=Math.pow(.92,step);state.vy*=Math.pow(.92,step);
+            if(Math.abs(state.vx)+Math.abs(state.vy)<.001)angle+=delta*.00007;
+          }
+        }
+
+        ctx.clearRect(0, 0, W, H);
+
+        points.forEach(p => {
+          const v = project(p.lat, p.lon);
+          if (v.z < 0) return;
+          const alpha = p.land ? 0.28 + v.z * 0.65 : 0.1 + v.z * 0.18;
+          const radius = p.land ? 1.7 : 0.75;
+          ctx.beginPath();
+          ctx.arc(v.x, v.y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = p.land ? `rgba(200,204,210,${alpha})` : `rgba(80,90,105,${alpha})`;
+          ctx.fill();
+        });
+
+        const kol = project(KOL_LAT, KOL_LON);
+        if (kol.z > 0.05) {
+          const pulseFactor = 0.65 + 0.35 * Math.sin(pulse);
+          const ringR = 10 + 6 * pulseFactor;
+          ctx.beginPath();
+          ctx.arc(kol.x, kol.y, ringR, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255,87,34,${0.35 * pulseFactor})`;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(kol.x, kol.y, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ff5722';
+          ctx.fill();
+          ctx.font = '600 10.5px "Space Mono", monospace';
+          ctx.fillStyle = `rgba(255,120,80,${Math.min(1, kol.z * 2)})`;
+          ctx.fillText('KOLKATA · WB', kol.x + 13, kol.y - 8);
+          ctx.font = '9px "Space Mono", monospace';
+          ctx.fillStyle = `rgba(160,100,80,${Math.min(1, kol.z * 1.5)})`;
+          ctx.fillText('22.57°N  88.36°E', kol.x + 13, kol.y + 6);
+        }
+      }
+      frame = requestAnimationFrame(draw);
+    };
+
+    frame = requestAnimationFrame(draw);
+    return () => { cancelAnimationFrame(frame); obs.disconnect(); };
+  }, []);
+
+  return (
+    <div className="globe-wrap" role="group" aria-label="Interactive globe: Kolkata, West Bengal">
+      <svg className="orbital-dial" viewBox="0 0 540 490" aria-hidden="true">
+        <defs>
+          <path id="degree-ring" d="M270,22a223,223 0 1,1 -1,0" />
+        </defs>
+        <g className="dial-spin">
+          <circle cx="270" cy="245" r="223" fill="none" stroke="#484850" strokeDasharray="1 9" strokeWidth="0.8" />
+          <text fill="#666" fontSize="10" letterSpacing="9">
+            <textPath href="#degree-ring">000 · 030 · 060 · 090 · 120 · 150 · 180 · 210 · 240 · 270 · 300 · 330 ·</textPath>
+          </text>
+        </g>
+        <g className="ring-spin">
+          <ellipse cx="270" cy="245" rx="258" ry="90" fill="none" stroke="#4a3f4f" strokeWidth="0.8" />
+          <circle cx="528" cy="245" r="3.5" fill="#ff5722" opacity="0.9" />
+        </g>
+        <circle cx="270" cy="245" r="204" fill="none" stroke="#252529" strokeWidth="0.7" />
+        <line x1="270" y1="41" x2="270" y2="449" stroke="#333" strokeWidth="0.5" strokeDasharray="2 8" />
+        <line x1="66" y1="245" x2="474" y2="245" stroke="#333" strokeWidth="0.5" strokeDasharray="2 8" />
+      </svg>
+      <canvas ref={canvasRef} className="earth-canvas" tabIndex="0" role="img" aria-label="Rotate globe: drag in any direction or use the arrow keys"
+        onPointerDown={e=>{if(e.button!==0)return;const state=drag.current;Object.assign(state,{active:true,x:e.clientX,y:e.clientY,vx:0,vy:0,moved:0,time:performance.now()});e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.focus({preventScroll:true});}}
+        onPointerMove={e=>{const state=drag.current;if(!state.active)return;const now=performance.now(),dt=Math.max(now-state.time,8),dx=(e.clientX-state.x)*.008,dy=(e.clientY-state.y)*.008;state.dx+=dx;state.dy+=dy;state.vx=dx*16.667/dt;state.vy=dy*16.667/dt;state.moved+=Math.abs(e.clientX-state.x)+Math.abs(e.clientY-state.y);state.x=e.clientX;state.y=e.clientY;state.time=now;}}
+        onPointerUp={release} onPointerCancel={release} onLostPointerCapture={()=>{drag.current.active=false;}}
+        onKeyDown={e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const state=drag.current;state.vx=state.vy=0;if(e.key==='ArrowLeft')state.dx-=.15;if(e.key==='ArrowRight')state.dx+=.15;if(e.key==='ArrowUp')state.dy-=.15;if(e.key==='ArrowDown')state.dy+=.15;}}/>
+
+      <span className="globe-caption">Kolkata · West Bengal, India<small>22.57° N · 88.36° E · DRAG TO EXPLORE</small></span>
+    </div>
+  );
+}
+
+// Text-only pointer follower. Native system cursor is unchanged.
+export function MotionLayer() {
+  const pill = useRef(null);
+  const { pathname } = useLocation();
+  const [paused, setPaused] = useState(false);
+  const activeSection = useActiveSection();
+  const active = useRef(activeSection);
+  useEffect(() => { active.current = activeSection; if(pill.current) pill.current.textContent = SECTION_LABELS[activeSection] || cursorLabels.default; }, [activeSection]);
+  useEffect(() => {
+    document.documentElement.classList.add('page-loaded');
+    document.documentElement.classList.toggle('home-route', pathname === '/');
+    document.documentElement.classList.toggle('motion-paused', paused);
+    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+      if(entry.isIntersecting){ entry.target.classList.add('revealed'); observer.unobserve(entry.target); }
+    }), {threshold:.07});
+    document.querySelectorAll('.section-heading,.timeline-row,.project-card,.event-card,.skill-group,.about-bento article').forEach(el => {el.classList.add('reveal');observer.observe(el);});
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const touch = matchMedia('(hover: none), (pointer: coarse)');
+    let frame, x=0, y=0, tx=0, ty=0, visible=false;
+    const hide = () => {visible=false;if(pill.current)pill.current.style.opacity='0';};
+    const allowed = () => !paused && !reduced.matches && !touch.matches;
+    const move = e => {
+      if(!allowed() || e.pointerType==='touch') return;
+      tx=Math.max(8,Math.min(e.clientX+20,innerWidth-(pill.current?.offsetWidth || 220)-12));
+      ty=Math.max(8,Math.min(e.clientY+24,innerHeight-50));
+      if(!visible){x=tx;y=ty;visible=true;}
+      pill.current.style.opacity='1';
+      pill.current.textContent=getSectionLabel(e.target) || (pathname==='/about'?cursorLabels.about:pathname==='/work'?cursorLabels.work:SECTION_LABELS[active.current]) || cursorLabels.default;
+    };
+    const tick=()=>{x+=(tx-x)*.13;y+=(ty-y)*.13;if(pill.current)pill.current.style.transform=`translate3d(${x}px,${y}px,0)`;frame=requestAnimationFrame(tick);};
+    const restart=()=>{cancelAnimationFrame(frame);hide();if(allowed())frame=requestAnimationFrame(tick);};
+    restart(); reduced.addEventListener('change',restart);touch.addEventListener('change',restart);
+    window.addEventListener('pointermove',move);document.addEventListener('pointerleave',hide);window.addEventListener('blur',hide);
+    return()=>{observer.disconnect();cancelAnimationFrame(frame);reduced.removeEventListener('change',restart);touch.removeEventListener('change',restart);window.removeEventListener('pointermove',move);document.removeEventListener('pointerleave',hide);window.removeEventListener('blur',hide);};
+  },[pathname,paused]);
+  return <><div className="cosmic-dust" aria-hidden="true"/><div ref={pill} className="live-cursor" aria-hidden="true"/><button className="motion-control" onClick={()=>setPaused(!paused)} aria-pressed={paused} title={paused?'Resume animations':'Pause animations'}>{paused?'▶ Motion':'Ⅱ Motion'}</button></>;
 }

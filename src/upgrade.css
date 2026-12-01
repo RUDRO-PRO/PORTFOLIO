@@ -613,3 +613,37 @@ body{min-width:320px}
  .hero-bottom>span:nth-child(2){display:none}
  .hero-bottom>span:last-child{display:block;max-width:48%;text-align:right;line-height:1.7}
 }
+
+/* Shared motion rhythm: short settling curves, small travel, stable hit areas. */
+:root{--ease-settle:cubic-bezier(.22,1,.36,1);--ease-spring:cubic-bezier(.2,.8,.25,1.12)}
+.reveal{animation:none;opacity:0;transform:translate3d(0,14px,0);transition:opacity .42s var(--ease-settle),transform .55s var(--ease-settle);transition-delay:var(--reveal-delay,0ms)}
+.reveal.revealed,.reveal:focus-within{opacity:1;transform:none}
+.reveal:focus-within{transition-delay:0ms}
+.page-content{animation:page-arrive .4s var(--ease-settle) both}
+.profile-card{overflow:hidden}
+.profile-card>img{transition:transform .65s var(--ease-settle);object-position:center 38%}
+.portrait-placeholder{height:370px;display:grid;align-content:center;justify-items:center;gap:20px;padding:24px;background:#171923;color:#dadde5;text-align:center}
+.dock-item{transition:transform .28s var(--ease-spring),background .18s ease}
+.button,.skills-toggle,.filters button,.globe-reset{transition:transform .24s var(--ease-spring),background .18s ease,color .18s ease,border-color .18s ease}
+.project-visual img,.event-photo-button img{transition:transform .65s var(--ease-settle)}
+.skill-pills>span{animation-timing-function:var(--ease-settle);transition:transform .25s var(--ease-spring)}
+.cosmic-dust{animation:ambient-breathe 28s ease-in-out infinite alternate}
+.page-loaded .hero-callout{animation:organic-float 6s ease-in-out infinite}
+.little-orbit{animation:soft-breathe 7s ease-in-out infinite}
+@keyframes page-arrive{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+@keyframes organic-float{0%,100%{transform:translate3d(0,0,0) rotate(-1deg)}45%{transform:translate3d(2px,-5px,0) rotate(1deg)}75%{transform:translate3d(-1px,-2px,0) rotate(0)}}
+@keyframes ambient-breathe{from{transform:translate3d(-5px,-4px,0) scale(1);opacity:.65}to{transform:translate3d(8px,6px,0) scale(1.015);opacity:.9}}
+@keyframes soft-breathe{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.035);opacity:1}}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .project-card.revealed:hover{transform:translate3d(0,-3px,0);transition-delay:0ms}
+ .profile-card:hover>img{transform:scale(1.025)}
+ .event-photo-button:hover img{transform:scale(1.035)}
+ .skill-pills>span:hover{transform:translate3d(0,-2px,0)}
+ .button:active,.dock-item:active,.filters button:active{transform:scale(.97)}
+}
+.motion-paused .reveal{opacity:1;transform:none}
+.motion-paused .profile-card:hover>img,.motion-paused .project-card.revealed:hover,.motion-paused .skill-pills>span:hover{transform:none}
+@media(prefers-reduced-motion:reduce){
+ .reveal,.reveal.revealed,.page-content{animation:none!important;opacity:1;transform:none;transition:none!important}
+ .project-card:hover,.profile-card:hover>img,.skill-pills>span:hover,.event-photo-button:hover img{transform:none}
+}

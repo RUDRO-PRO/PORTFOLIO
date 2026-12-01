@@ -80,7 +80,7 @@ export function RotatingGlobe() {
     const homeAngle = -KOLKATA.lon * Math.PI / 180;
     const homeTilt = KOLKATA.lat * Math.PI / 180;
     const city = spherePoint(KOLKATA.lat, KOLKATA.lon);
-    let frame, angle = homeAngle, tilt = homeTilt, last = 0, visible = true, dirty = true;
+    let frame, angle = homeAngle, tilt = homeTilt, last = 0, visible = true, dirty = true, returning = false;
 
     const obs = new IntersectionObserver(([e]) => { visible = e.isIntersecting; dirty = true; });
     obs.observe(canvas);
@@ -101,16 +101,26 @@ export function RotatingGlobe() {
         const paused = document.documentElement.classList.contains('motion-paused');
         const state=drag.current;
         if (state.home) {
-          angle = homeAngle; tilt = homeTilt;
+          returning = true;
           state.home = false; state.dx = state.dy = state.vx = state.vy = 0; dirty = true;
         }
         const manual = state.dx !== 0 || state.dy !== 0;
+        if (manual || state.active) returning = false;
+        if (returning) {
+          const distance = Math.atan2(Math.sin(homeAngle - angle), Math.cos(homeAngle - angle));
+          const blend = media.matches || paused ? 1 : 1 - Math.exp(-delta / 140);
+          angle += distance * blend; tilt += (homeTilt - tilt) * blend;
+          dirty = true;
+          if (Math.abs(distance) + Math.abs(homeTilt - tilt) < .002 || blend === 1) {
+            angle = homeAngle; tilt = homeTilt; returning = false;
+          }
+        }
         if (!dirty && !manual && (media.matches || paused)) {
           frame = requestAnimationFrame(draw); return;
         }
         dirty = false;
         angle+=state.dx;tilt=clampTilt(tilt+state.dy);state.dx=0;state.dy=0;
-        if(!state.active){
+        if(!state.active && !returning){
           if(media.matches || paused){state.vx=0;state.vy=0;}
           else {
             const step=delta/16.667;
@@ -220,11 +230,22 @@ export function MotionLayer() {
     const observer = new IntersectionObserver(entries => entries.forEach(entry => {
       if(entry.isIntersecting){ entry.target.classList.add('revealed'); observer.unobserve(entry.target); }
     }), {threshold:.07});
-    document.querySelectorAll('.section-heading,.timeline-row,.project-card,.event-card,.skill-group,.about-bento article').forEach(el => {el.classList.add('reveal');observer.observe(el);});
+    const selector = '.section-heading,.timeline-row,.project-card,.event-card,.skill-group,.about-bento article';
+    const seen = new WeakSet();
+    const observeNew = () => document.querySelectorAll(selector).forEach(el => {
+      if (seen.has(el)) return;
+      seen.add(el);
+      const siblings = [...el.parentElement.children].filter(node => node.matches(selector));
+      el.style.setProperty('--reveal-delay', `${Math.min(siblings.indexOf(el) * 55, 165)}ms`);
+      el.classList.add('reveal'); observer.observe(el);
+    });
+    observeNew();
+    const changes = new MutationObserver(observeNew);
+    changes.observe(document.querySelector('main'), {childList:true, subtree:true});
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const touch = matchMedia('(hover: none), (pointer: coarse)');
     let frame, x=0, y=0, tx=0, ty=0, visible=false;
-    const hide = () => {visible=false;if(pill.current)pill.current.style.opacity='0';};
+    const hide = () => {visible=false;cancelAnimationFrame(frame);frame=undefined;if(pill.current)pill.current.style.opacity='0';};
     const allowed = () => !paused && !reduced.matches && !touch.matches;
     const move = e => {
       if(!allowed() || e.pointerType==='touch') return;
@@ -233,12 +254,14 @@ export function MotionLayer() {
       if(!visible){x=tx;y=ty;visible=true;}
       pill.current.style.opacity='1';
       pill.current.textContent=getSectionLabel(e.target) || (pathname==='/about'?cursorLabels.about:pathname==='/work'?cursorLabels.work:SECTION_LABELS[active.current]) || cursorLabels.default;
+      if (frame === undefined) frame = requestAnimationFrame(tick);
     };
-    const tick=()=>{x+=(tx-x)*.13;y+=(ty-y)*.13;if(pill.current)pill.current.style.transform=`translate3d(${x}px,${y}px,0)`;frame=requestAnimationFrame(tick);};
-    const restart=()=>{cancelAnimationFrame(frame);hide();if(allowed())frame=requestAnimationFrame(tick);};
+    let lastTick = 0;
+    const tick=time=>{frame=undefined;const dt=lastTick?Math.min(time-lastTick,40):16.67;lastTick=time;const blend=1-Math.exp(-dt/65);x+=(tx-x)*blend;y+=(ty-y)*blend;if(pill.current)pill.current.style.transform=`translate3d(${x}px,${y}px,0)`;if(visible && Math.abs(tx-x)+Math.abs(ty-y)>.1)frame=requestAnimationFrame(tick);};
+    const restart=()=>{hide();lastTick=0;};
     restart(); reduced.addEventListener('change',restart);touch.addEventListener('change',restart);
     window.addEventListener('pointermove',move);document.addEventListener('pointerleave',hide);window.addEventListener('blur',hide);
-    return()=>{observer.disconnect();cancelAnimationFrame(frame);reduced.removeEventListener('change',restart);touch.removeEventListener('change',restart);window.removeEventListener('pointermove',move);document.removeEventListener('pointerleave',hide);window.removeEventListener('blur',hide);};
+    return()=>{observer.disconnect();changes.disconnect();cancelAnimationFrame(frame);reduced.removeEventListener('change',restart);touch.removeEventListener('change',restart);window.removeEventListener('pointermove',move);document.removeEventListener('pointerleave',hide);window.removeEventListener('blur',hide);};
   },[pathname,paused]);
   return <><div className="cosmic-dust" aria-hidden="true"/><div ref={pill} className="live-cursor" aria-hidden="true"/><button className="motion-control" onClick={()=>setPaused(!paused)} aria-pressed={paused} title={paused?'Resume animations':'Pause animations'}>{paused?'▶ Motion':'Ⅱ Motion'}</button></>;
 }

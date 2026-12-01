@@ -26,6 +26,10 @@ Import this folder as a Git repository in Vercel. Select **Vite**, use build com
 
 ## Edit your content
 
+Photo slots: set `profile.aboutPortrait` for the About card; it falls back to `aboutImage`, then `heroImage`, then an accessible placeholder if every image fails. The attached indoor portrait is stored at `public/images/about-portrait.jpg`. Existing slots remain available.
+
+Set `profile.faviconImage` to a square PNG, JPEG, or self-contained SVG for a different tab photo. The static HTML fallback is `public/favicon.svg`, a rounded face crop of the new portrait. Run `node scripts/generate-favicon.mjs` after replacing its source photo to regenerate that fallback; increment the favicon URL query version if a browser retains an old cached icon. The favicon is shared across all routes.
+
 Edit **`src/data/portfolioConfig.js`** for identity, links, projects, roles, events, and skills. Presentation is in `src/main.jsx`; the responsive visual system is in `src/styles.css`.
 
 Both supplied portraits are in `public/images/`. Add actual project screenshots using the configured filenames (`proj-reconnect.png`, `proj-sanjeevani.png`, `proj-kaamconnect.png`, `proj-forgeai.png`, `proj-analytics.png`, and `proj-banking.png`). Illustrated project covers appear until these exist. They are not screenshots or claims about project UI.

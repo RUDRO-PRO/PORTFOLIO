@@ -35,6 +35,36 @@ function External({ href, children, ...props }) {
   return <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>;
 }
 
+function SiteIcon() {
+  useEffect(() => {
+    let cancelled = false;
+    const candidates = [...new Set([profile.faviconImage, '/favicon.svg?v=photo-1', profile.heroImage].filter(Boolean))];
+    const load = index => {
+      if (cancelled || index >= candidates.length) return;
+      const image = new Image();
+      image.onload = () => {
+        if (cancelled) return;
+        const icon = document.querySelector('link[rel="icon"]');
+        icon?.removeAttribute('type');
+        if (icon) icon.href = candidates[index];
+      };
+      image.onerror = () => load(index + 1);
+      image.src = candidates[index];
+    };
+    load(0);
+    return () => { cancelled = true; };
+  }, []);
+  return null;
+}
+
+function AboutPortrait() {
+  const candidates = [...new Set([profile.aboutPortrait, profile.aboutImage, profile.heroImage].filter(Boolean))];
+  const [index, setIndex] = useState(0);
+  return index < candidates.length
+    ? <img src={candidates[index]} alt={profile.name} onError={() => setIndex(i => i + 1)} />
+    : <div className="portrait-placeholder" role="img" aria-label={profile.name}><UserRound size={64}/><span>{profile.name}</span></div>;
+}
+
 // ─── Scroll Manager + Dynamic Titles ─────────────────────────────────────────
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -648,7 +678,7 @@ function AboutPage() {
       <div className="about-layout">
         {/* Left profile card */}
         <aside className="profile-card">
-          <img src={profile.aboutImage} alt="Rudro Chakraborty" />
+          <AboutPortrait key={profile.aboutPortrait} />
           <div className="profile-card-body">
             <h2>{profile.name}</h2>
             <p className="profile-role">Full-Stack &amp; AI Developer</p>
@@ -796,6 +826,7 @@ function NotFound() {
 function App() {
   return (
     <BrowserRouter>
+      <SiteIcon />
       <ScrollManager />
       <MotionLayer />
       <a className="skip-link" href="#main">Skip to content</a>

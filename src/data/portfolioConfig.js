@@ -19,6 +19,9 @@ export const profile = {
   // Images (place in /public/images/)
   heroImage:    '/images/hero-rudro.png',
   aboutImage:   '/images/about-rudro.png',
+  // Swap this photo freely; aboutImage and heroImage remain fallback slots.
+  aboutPortrait: '/images/about-portrait.jpg',
+  faviconImage: '/favicon.svg?v=photo-1',
 
   // Social links — set to null to hide gracefully
   github:       'https://github.com/RUDRO-PRO/',

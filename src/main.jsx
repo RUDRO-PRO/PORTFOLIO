@@ -72,8 +72,9 @@ function ScrollManager() {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('motion-paused');
     // Per-route tab titles
     const titles = {
-      '/about': 'About — Rudro Chakraborty',
-      '/work':  'Work — Rudro Chakraborty',
+      '/about':      'About — Rudro Chakraborty',
+      '/work':       'Work — Rudro Chakraborty',
+      '/hackathons': 'Hackathons — Rudro Chakraborty',
     };
     document.title = titles[pathname] || 'Rudro Chakraborty';
 
@@ -168,16 +169,16 @@ function Dock() {
 
   return (
     <nav className={`dock ${atFooter ? 'dock-tucked' : ''}`} aria-label="Quick navigation">
-      {[['/', Home, 'Home'], ['/about', UserRound, 'About'], ['/work', BriefcaseBusiness, 'Work']].map(
-        ([path, Item, label]) => (
-          <NavLink end to={path} key={path} className="dock-item" aria-label={label}>
-            <Item size={19} /><span className="tooltip">{label}</span>
-          </NavLink>
-        )
-      )}
-      <Link to="/#hackathons" className="dock-item" aria-label="Hackathons">
-        <Zap size={19} /><span className="tooltip">Hackathons</span>
-      </Link>
+      {[
+        ['/', Home, 'Home'],
+        ['/about', UserRound, 'About'],
+        ['/work', BriefcaseBusiness, 'Work'],
+        ['/hackathons', Zap, 'Hackathons'],
+      ].map(([path, Item, label]) => (
+        <NavLink end to={path} key={path} className="dock-item" aria-label={label}>
+          <Item size={19} /><span className="tooltip">{label}</span>
+        </NavLink>
+      ))}
       <span className="dock-divider" />
       <External href={profile.github} className="dock-item" aria-label="GitHub">
         <Github size={19} /><span className="tooltip">GitHub</span>
@@ -273,38 +274,11 @@ function Hero() {
       </div>
 
       <div className="hero-bottom hero-load-5">
-        <a href="#work" className="scroll-hint">
+        <a href="#experience" className="scroll-hint">
           <ArrowDown size={14} /> SCROLL TO EXPLORE
         </a>
         <span className="mono">22.57° N &nbsp; 88.36° E</span>
         <span>MADE OF CURIOSITY &amp; CODE</span>
-      </div>
-    </section>
-  );
-}
-
-// ─── About Intro (homepage block) ────────────────────────────────────────────
-function AboutIntro() {
-  return (
-    <section className="section shell about-intro" id="about">
-      <div>
-        <p className="eyebrow"><span /> THE PERSON BEHIND THE CODE</p>
-        <h2>Curious mind.<br />Builder's <span className="serif">instinct.</span></h2>
-        <Link to="/about" className="text-link">A little more about me <ArrowUpRight size={17} /></Link>
-      </div>
-      <div className="intro-copy">
-        <Callout>Not just another developer</Callout>
-        <p>I like figuring out how things work.<br />Then figuring out how to make them <span>better.</span></p>
-        <p className="muted">
-          From full-stack platforms and AI pipelines to a circuit on a desk — I turn
-          curiosity into things people can use. Currently studying computer science at
-          JIS College of Engineering, and learning by building.
-        </p>
-        <div className="intro-tags">
-          <span><Code2 size={15} /> Software</span>
-          <span><Sparkles size={15} /> Intelligence</span>
-          <span><Cpu size={15} /> Hardware</span>
-        </div>
       </div>
     </section>
   );
@@ -404,22 +378,6 @@ function ProjectGrid({ items }) {
       </div>
       {selected && <ProjectModal project={selected} close={() => setSelected(null)} />}
     </>
-  );
-}
-
-function SelectedWork() {
-  return (
-    <section className="section shell" id="work">
-      <SectionHeading eyebrow="SELECTED WORK" title={<>Less talk.<br />More <span className="serif">building.</span></>}>
-        <div className="section-side">
-          <p>A few ideas I've turned into<br />something you can actually use.</p>
-          <Link className="text-link" to="/work">
-            All projects <span className="count">06</span><ArrowUpRight size={17} />
-          </Link>
-        </div>
-      </SectionHeading>
-      <ProjectGrid items={projects.filter(p => p.featured)} />
-    </section>
   );
 }
 
@@ -538,31 +496,33 @@ function EventPhotos({ event }) {
   );
 }
 
-function Hackathons() {
+function HackathonsPage() {
   return (
-    <section className="section shell" id="hackathons">
-      <div className="event-banner">
-        <span className="event-banner-icon"><Zap size={23} /></span>
-        <p>Good ideas get better <strong>when we build together.</strong></p>
-        <a href="#event-cards" className="text-link">Beyond the desk <ArrowDown size={16} /></a>
-      </div>
-      <SectionHeading eyebrow="HACKATHONS & COMMUNITY" title={<>Outside the <span className="serif">editor.</span></>}>
-        <p className="section-description">Late-night builds. Shared ideas.<br />A community that keeps me going.</p>
-      </SectionHeading>
-      <div className="events-grid" id="event-cards">
-        {events.map(event => (
-          <article className="event-card" key={event.id}>
-            <div className="event-heading">
-              <span className="event-icon"><Icon name={event.icon} size={23} /></span>
-              <div>
-                <h3>{event.title}</h3>
-                <p>{event.subtitle}</p>
+    <section className="page-content" id="hackathons">
+      <div className="shell">
+        <div className="event-banner">
+          <span className="event-banner-icon"><Zap size={23} /></span>
+          <p>Good ideas get better <strong>when we build together.</strong></p>
+          <a href="#event-cards" className="text-link">Beyond the desk <ArrowDown size={16} /></a>
+        </div>
+        <SectionHeading eyebrow="HACKATHONS & COMMUNITY" title={<>Outside the <span className="serif">editor.</span></>}>
+          <p className="section-description">Late-night builds. Shared ideas.<br />A community that keeps me going.</p>
+        </SectionHeading>
+        <div className="events-grid" id="event-cards">
+          {events.map(event => (
+            <article className="event-card" key={event.id}>
+              <div className="event-heading">
+                <span className="event-icon"><Icon name={event.icon} size={23} /></span>
+                <div>
+                  <h3>{event.title}</h3>
+                  <p>{event.subtitle}</p>
+                </div>
+                <span className="event-badge">{event.badge}</span>
               </div>
-              <span className="event-badge">{event.badge}</span>
-            </div>
-            <EventPhotos event={event} />
-          </article>
-        ))}
+              <EventPhotos event={event} />
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -655,11 +615,8 @@ function HomePage() {
   return (
     <>
       <Hero />
-      <SelectedWork />
       <Experience />
-      <Hackathons />
       <Skills />
-      <AboutIntro />
     </>
   );
 }
@@ -779,7 +736,7 @@ function AboutPage() {
         <h2>Built with others.<br />Remembered <span className="serif">together.</span></h2>
         <p className="muted">
           Hackathons and community events are part of how I learn.<br />
-          <Link to="/#hackathons" className="text-link">Explore the event journal <ArrowUpRight size={17} /></Link>
+          <Link to="/hackathons" className="text-link">Explore the event journal <ArrowUpRight size={17} /></Link>
         </p>
       </div>
     </div>
@@ -833,10 +790,11 @@ function App() {
       <Header />
       <main id="main">
         <Routes>
-          <Route path="/"      element={<HomePage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/work"  element={<WorkPage />} />
-          <Route path="*"      element={<NotFound />} />
+          <Route path="/"           element={<HomePage />} />
+          <Route path="/about"      element={<AboutPage />} />
+          <Route path="/work"       element={<WorkPage />} />
+          <Route path="/hackathons" element={<HackathonsPage />} />
+          <Route path="*"           element={<NotFound />} />
         </Routes>
       </main>
       <Footer />

@@ -39,7 +39,7 @@ function External({ href, children, ...props }) {
 function ScrollManager() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('motion-paused');
     // Per-route tab titles
     const titles = {
       '/about': 'About — Rudro Chakraborty',
@@ -71,7 +71,7 @@ function Header() {
         rudro<span>®</span><i />
       </Link>
       <div className="header-note">DEVELOPER BY LOGIC.<br />BUILDER BY INSTINCT.</div>
-      <nav className={`top-nav ${open ? 'is-open' : ''}`} aria-label="Main navigation">
+      <nav id="main-navigation" className={`top-nav ${open ? 'is-open' : ''}`} aria-label="Main navigation" onKeyDown={e => {if(e.key==='Escape'){setOpen(false);document.querySelector('.mobile-menu')?.focus();}}}>
         <NavLink to="/about">About</NavLink>
         <NavLink to="/work">Work</NavLink>
         <Link to="/#contact" className="nav-contact">Let's talk <ArrowUpRight size={16} /></Link>
@@ -80,6 +80,7 @@ function Header() {
         className="mobile-menu icon-button"
         aria-label={open ? 'Close navigation' : 'Open navigation'}
         aria-expanded={open}
+        aria-controls="main-navigation"
         onClick={() => setOpen(!open)}
       >
         {open ? <X /> : <Menu />}
@@ -242,7 +243,7 @@ function Hero() {
       </div>
 
       <div className="hero-bottom hero-load-5">
-        <a href="#experience" className="scroll-hint">
+        <a href="#work" className="scroll-hint">
           <ArrowDown size={14} /> SCROLL TO EXPLORE
         </a>
         <span className="mono">22.57° N &nbsp; 88.36° E</span>
@@ -320,10 +321,11 @@ function ProjectModal({ project, close }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
+    const opener = document.activeElement;
     dialog.showModal();
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
+    return () => { dialog.close(); document.body.style.overflow = prev; opener?.focus({preventScroll:true}); };
   }, []);
   return (
     <dialog ref={ref} className="project-dialog" onCancel={close}
@@ -366,6 +368,7 @@ function ProjectGrid({ items }) {
               </div>
             </button>
             <div className="tags">{project.tags.map(t => <span key={t}>{t}</span>)}</div>
+            <p className={`project-availability ${project.url ? 'is-live' : ''}`}>{project.url ? 'Live demo available' : 'Project details & build overview'}</p>
           </article>
         ))}
       </div>
@@ -442,12 +445,15 @@ function Experience() {
 function EventGallery({ event, initial, close }) {
   const ref = useRef(null);
   const [index, setIndex] = useState(initial);
+  const [failed, setFailed] = useState({});
   const shift = step => setIndex(i => (i + step + event.photos.length) % event.photos.length);
   useEffect(() => {
-    ref.current.showModal();
+    const dialog = ref.current;
+    const opener = document.activeElement;
+    dialog.showModal();
     const old = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = old; };
+    return () => { dialog.close(); document.body.style.overflow = old; opener?.focus({preventScroll:true}); };
   }, []);
   return (
     <dialog ref={ref} className="gallery-dialog" aria-labelledby="gallery-title"
@@ -458,9 +464,9 @@ function EventGallery({ event, initial, close }) {
           <div><h2 id="gallery-title">{event.title}</h2><p>{event.subtitle}</p></div>
           <button className="icon-button" aria-label="Close gallery" onClick={close}><X /></button>
         </div>
-        <img key={event.photos[index]} src={event.photos[index]}
+        {failed[event.photos[index]] ? <p className="gallery-error" role="status">This photo could not load. Try another photo using the controls below.</p> : <img key={event.photos[index]} src={event.photos[index]}
           alt={`${event.title} — photo ${index + 1}`}
-          onError={e => { e.currentTarget.style.display = 'none'; }} />
+          onError={() => setFailed(current => ({...current, [event.photos[index]]:true}))} />}
         <div className="gallery-controls">
           <button className="button secondary" onClick={() => shift(-1)} aria-label="Previous">←</button>
           <span aria-live="polite">{index + 1} / {event.photos.length}</span>
@@ -481,7 +487,7 @@ function EventPhotos({ event }) {
       <div className={`event-photos ${!available.length ? 'no-photos' : ''}`}>
         {available.slice(0, 2).map((photo, i) => (
           <button key={photo} className="event-photo-button"
-            onClick={() => setSelected(event.photos.indexOf(photo))}
+            onClick={() => setSelected(i)}
             aria-label={`Open ${event.title} photo ${i + 1}`}>
             <img src={photo} alt={`${event.title} event photo ${i + 1}`} loading="lazy"
               onError={() => setMissing(c => [...c, photo])} />
@@ -496,7 +502,7 @@ function EventPhotos({ event }) {
         )}
       </div>
       {selected !== null && (
-        <EventGallery event={event} initial={selected} close={() => setSelected(null)} />
+        <EventGallery event={{...event, photos:available}} initial={selected} close={() => setSelected(null)} />
       )}
     </>
   );
@@ -584,7 +590,7 @@ function Footer() {
           <p className="eyebrow"><span /> HAVE AN IDEA IN MIND?</p>
           <h2>Let's build<br />something <span className="serif">good.</span><span className="orange">✳</span></h2>
           <p className="muted">An interesting project, a wild idea, or just a hello.<br />I'm always up for a good conversation.</p>
-          <External href={profile.linkedin} className="button primary">Say hello <ArrowUpRight size={18} /></External>
+          <External href={profile.linkedin} className="button primary">Say hello on LinkedIn <ArrowUpRight size={18} /></External>
           {profile.email && (
             <button onClick={copyEmail} className="button secondary">
               {copied ? <Check size={16} /> : <Copy size={16} />}
@@ -619,11 +625,11 @@ function HomePage() {
   return (
     <>
       <Hero />
+      <SelectedWork />
       <Experience />
       <Hackathons />
       <Skills />
       <AboutIntro />
-      <SelectedWork />
     </>
   );
 }

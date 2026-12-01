@@ -34,7 +34,7 @@ Event photos use the paths declared in the event records, two per event. Missing
 
 ### Résumé and optional contacts
 
-No résumé was supplied. Put the real PDF at `public/resume.pdf` and change `profile.resume` from `null` to `'/resume.pdf'`. Until then, résumé controls clearly indicate that it isn't available. Set `profile.email` and `profile.x` only if desired; email copying and the X dock link appear automatically. Projects without supplied live URLs show details and a link to the GitHub profile, without inventing repository or demo URLs.
+The résumé is included at `public/resume.pdf`, configured by `profile.cvUrl` and its `resume` getter. Set `profile.email` and `profile.x` only if desired; email copying and the X dock link appear automatically. Projects without supplied live URLs show details and a link to the GitHub profile, without inventing repository or demo URLs.
 
 ## Accessibility and interaction
 
@@ -42,7 +42,7 @@ No résumé was supplied. Put the real PDF at `public/resume.pdf` and change `pr
 - Native modal dialogs support Escape, focus containment, and focus restoration.
 - Reduced-motion preferences disable animated transitions and scrolling.
 - Mobile navigation and project/skills controls expose their state to assistive technology.
-- The dock tucks away at the footer and reappears when keyboard-focused.
+- The dock remains available at the footer, with space reserved below its content.
 
 ## Content sources and limitations
 
@@ -70,3 +70,11 @@ The résumé is included at `public/resume.pdf`; LeetCode links point to https:/
 
 
 Latest refinements: corrected 36-hour HackNex and merged AKI HACKS event, unnumbered About cards, ordered experience roles, section-aware cursor, and draggable globe (arrow keys also supported). CV and LeetCode are configured. Run npm run dev, then check the printed localhost URL.
+
+## December 2026 UX refinements
+
+The hero uses near-white display lettering with a pale cream highlight, a centered elbow-length portrait fade, and separate space for the biography. Selected work now follows the hero; project cards indicate demo availability. Missing project screenshots still use illustrative covers while preserving all configured image slots. Galleries offer a readable loading-error state, and dialogs restore focus to their opener. Footer columns stack on smaller screens, and the globe caption stays below the rings.
+
+The globe uses 2,967 sampled land points from public-domain Natural Earth coastlines, with spherical latitude/longitude projection and an accurately positioned Kolkata marker. It supports pointer capture, mouse/touch dragging, inertia, arrow keys, and a Home key / Locate Kolkata reset. Idle rotation and inertia stop for reduced-motion preferences or the Motion toggle. No external map service is loaded at runtime. Source attribution and regeneration details are in `src/data/landDots.LICENSE.md` and `scripts/generate-land.mjs`.
+
+Run `npm test` for projection, hemisphere visibility, tilt bounds, identity/link constraints, and required asset checks. Run `npm run build` for the production bundle. Browser checks covered desktop (1440px), tablet (768px), mobile (390px), project filtering/dialogs, mobile navigation, hackathon galleries, expanded skills, globe dragging, and the motion pause control. Both supplied live demos and the local résumé returned HTTP 200 during this update.

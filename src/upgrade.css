@@ -529,6 +529,87 @@
  .hero-stage .hero-left{bottom:30px}
  .hero-stage .hero-callout{top:60px;left:65%}
 }
-.hero-title>span:first-child,.hero-title>span:last-child{color:#f5f4f1}
+/* White display type with only a whisper of warm cream. */
+.hero-title>span:first-child,.hero-title>span:last-child{
+ color:#f8fafc;
+ background:linear-gradient(115deg,#ffffff 15%,#fffdf5 60%,#fef9e7 100%);
+ background-clip:text;
+ -webkit-background-clip:text;
+ -webkit-text-fill-color:transparent;
+}
+.hero-title .title-star{-webkit-text-fill-color:var(--orange)}
+
+/* End just below the elbows without rescaling the face or shifting its center.
+   Keep the silhouette and fade into the cosmic canvas above the dock. */
+.hero-stage .portrait-wrap{
+ -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 77%,transparent 85%);
+ mask-image:linear-gradient(to bottom,#000 0%,#000 77%,transparent 85%);
+}
 .motion-paused .page-content,.motion-paused dialog[open]{animation:none;opacity:1;transform:none}
 .dock-tucked{bottom:15px}
+
+/* Keep biography below the display type, including short desktop windows. */
+body{min-width:320px}
+@media(min-width:1101px){
+ .hero-stage{min-height:580px}
+ .hero-stage .portrait-wrap{height:min(100%,600px);top:0;bottom:auto}
+}
+.hero-stage .portrait-fade{display:none}
+.hero-intro,.project-info>div,.event-heading>div{min-width:0}
+.hero-intro p,.project-info h3,.event-heading h3{overflow-wrap:anywhere}
+
+/* Footer columns give the globe a dedicated, unclipped interaction surface. */
+.footer .footer-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center}
+.footer .footer-copy{max-width:none;padding-bottom:0}
+.footer .globe-wrap{position:relative;inset:auto;width:100%;max-width:570px;aspect-ratio:auto;justify-self:center;opacity:1;padding-bottom:100px;pointer-events:auto}
+.earth-canvas{position:relative;display:block;width:100%;height:auto;aspect-ratio:540/490;touch-action:none;border-radius:50%}
+.globe-caption{pointer-events:auto;line-height:1.5;font-size:14px}
+.globe-caption small{font-size:11px;color:#b3bccb;letter-spacing:.3px}
+.globe-reset{margin-top:12px;padding:8px 14px;border:1px solid #526077;border-radius:24px;background:#101723;color:#e1eafa;font-size:12px;min-height:40px}
+.footer .footer-bottom{grid-column:1/-1;margin-top:20px;padding-bottom:110px;gap:20px;flex-wrap:wrap;color:#aba4b0}
+.footer-socials{flex-wrap:wrap;gap:18px 24px}
+.footer-socials .button{color:#bbb5c3}
+.orbital-dial{top:0;left:0;width:100%;height:auto;aspect-ratio:540/490}
+.event-heading{flex-wrap:wrap}
+.event-heading>div{flex:1}
+.event-badge{white-space:normal}
+.gallery-error{display:grid;place-items:center;min-height:240px;color:#d4d8e0;text-align:center}
+.project-availability{font:11px/1.5 'Space Mono',monospace;color:#bac3d2;margin-top:14px}
+.project-availability.is-live{color:#a8dfbd}
+.about-headline-muted{color:#a8a5b1}
+.button,.text-link,.skills-toggle,.globe-reset,.filters button{transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease}
+.project-card,.event-card,.skill-group,.about-bento article{transition:border-color .2s ease,box-shadow .2s ease}
+:is(.project-card,.event-card,.skill-group,.about-bento article):focus-within{border-color:#b4bccb;box-shadow:0 0 0 1px #b4bccb33}
+.dock-item:focus-visible .tooltip{opacity:1;visibility:visible}
+.globe-reset:hover,.globe-reset:focus-visible{background:#1c2b41;border-color:#9eb9df}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .button:hover,.skills-toggle:hover{transform:translateY(-2px)}
+ .event-card:hover,.skill-group:hover,.about-bento article:hover{border-color:#706477;box-shadow:0 8px 28px #0003}
+}
+@media(max-width:1100px){
+ .footer .footer-inner{grid-template-columns:1fr;gap:36px}
+ .footer .globe-wrap{width:min(100%,540px)}
+ .hero-stage{padding-top:510px}
+}
+@media(max-width:560px){
+ .hero-stage{padding-top:400px}
+ .hero-stage .hero-callout{left:8%;top:310px}
+ .footer .footer-bottom{font-size:10px;line-height:1.7}
+ .footer-bottom button{font-size:10px;min-height:44px}
+ .footer-socials>a{min-height:44px}
+ .event-heading{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px}
+ .event-badge{grid-column:2;justify-self:start;margin-left:0;font-size:10px}
+ .dock{gap:1px;padding:7px 5px}
+ .dock-item{width:32px;min-height:44px;flex-shrink:0}
+ .motion-control{bottom:84px;min-height:36px}
+ .hero-bottom>span:last-child{display:block;max-width:45%;text-align:right;line-height:1.7}
+}
+.motion-paused{scroll-behavior:auto}
+.motion-paused *{transition:none!important}
+@media(prefers-reduced-motion:reduce){
+ .button:hover,.dock-item:hover,.filters button:hover{transform:none}
+}
+@media(max-width:800px){
+ .hero-bottom>span:nth-child(2){display:none}
+ .hero-bottom>span:last-child{display:block;max-width:48%;text-align:right;line-height:1.7}
+}

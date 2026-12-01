@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { cursorLabels } from './data/portfolioConfig';
+import landDots from './data/landDots.json';
+import { KOLKATA, spherePoint, rotatePoint, clampTilt } from './globeMath';
 
 // ─── Section → cursor label map ───────────────────────────────────────────────
 const SECTION_LABELS = {
@@ -42,37 +44,15 @@ function useActiveSection() {
   return active;
 }
 
-// ─── Coarse land-silhouette polygons for the dot globe ───────────────────────
-const CONTINENTS = [
-  [[-168,70],[-130,72],[-105,55],[-60,48],[-82,24],[-100,17],[-125,48]],
-  [[-80,12],[-48,0],[-35,-10],[-53,-36],[-70,-55],[-78,-15]],
-  [[-18,35],[10,38],[35,30],[50,10],[32,-30],[18,-35],[-3,-5]],
-  [[-10,36],[-12,60],[40,72],[100,75],[170,60],[140,35],[105,0],[75,8],[45,35]],
-  [[112,-12],[138,-10],[155,-25],[145,-40],[115,-35]],
-  [[-52,60],[-20,80],[-55,83]],
-  [[45,-13],[50,-25],[45,-25]],
-];
-
-function inside(x, y, poly) {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i], b = poly[j];
-    if (((a[1] > y) !== (b[1] > y)) && (x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]))
-      inside = !inside;
-  }
-  return inside;
-}
-
 // ─── Rotating Dot Globe ───────────────────────────────────────────────────────
 export function RotatingGlobe() {
   const canvasRef = useRef(null);
   const drag = useRef({active:false,x:0,y:0,dx:0,dy:0,vx:0,vy:0,moved:0,time:0});
   const release = e => {
     const state=drag.current;
-    if(!state.active)return;
+    if(!state.active || e.pointerId !== state.pointerId)return;
     state.active=false;
     if(e.type==='pointercancel' || performance.now()-state.time>120){state.vx=0;state.vy=0;}
-    if(state.moved<3 && e.type==='pointerup')state.dx+=.16;
     if(e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
 
@@ -87,30 +67,27 @@ export function RotatingGlobe() {
     canvas.height = H * dpr;
     ctx.scale(dpr, dpr);
 
-    const points = [];
-    for (let lat = -80; lat <= 80; lat += 4.5) {
-      for (let lon = -180; lon < 180; lon += 4.5) {
-        points.push({
-          lat: lat * Math.PI / 180,
-          lon: lon * Math.PI / 180,
-          land: CONTINENTS.some(p => inside(lon, lat, p)),
-        });
-      }
+    const points = landDots.map(([lat, lon]) => spherePoint(lat, lon));
+    const grid = [];
+    for (let lat = -75; lat <= 75; lat += 15) {
+      grid.push(Array.from({ length: 181 }, (_, i) => spherePoint(lat, i * 2 - 180)));
+    }
+    for (let lon = -180; lon < 180; lon += 15) {
+      grid.push(Array.from({ length: 91 }, (_, i) => spherePoint(i * 2 - 90, lon)));
     }
 
     const media = matchMedia('(prefers-reduced-motion: reduce)');
-    let frame, angle = -1.1, tilt=0, last = 0, visible = true;
-    const KOL_LAT = 22.57 * Math.PI / 180;
-    const KOL_LON = 88.36 * Math.PI / 180;
+    const homeAngle = -KOLKATA.lon * Math.PI / 180;
+    const homeTilt = KOLKATA.lat * Math.PI / 180;
+    const city = spherePoint(KOLKATA.lat, KOLKATA.lon);
+    let frame, angle = homeAngle, tilt = homeTilt, last = 0, visible = true, dirty = true;
 
-    const obs = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
+    const obs = new IntersectionObserver(([e]) => { visible = e.isIntersecting; dirty = true; });
     obs.observe(canvas);
 
-    const project = (lat, lon) => {
-      const l = lon + angle;
-      const x=Math.cos(lat)*Math.sin(l), y=Math.sin(lat), z=Math.cos(lat)*Math.cos(l);
-      const ry=y*Math.cos(tilt)-z*Math.sin(tilt), rz=y*Math.sin(tilt)+z*Math.cos(tilt);
-      return {x:W/2+185*x,y:H/2-185*ry,z:rz};
+    const project = point => {
+      const v = rotatePoint(point, angle, tilt);
+      return { x: W / 2 + 175 * v.x, y: H / 2 - 175 * v.y, z: v.z };
     };
 
     let pulse = 0;
@@ -120,34 +97,58 @@ export function RotatingGlobe() {
       last = time;
       if(!media.matches && !document.documentElement.classList.contains('motion-paused')) pulse = (pulse + delta * 0.003) % (Math.PI * 2);
 
-      if (visible) {
+      if (visible && !document.hidden) {
         const paused = document.documentElement.classList.contains('motion-paused');
         const state=drag.current;
-        angle+=state.dx;tilt=Math.max(-1.2,Math.min(1.2,tilt+state.dy));state.dx=0;state.dy=0;
+        if (state.home) {
+          angle = homeAngle; tilt = homeTilt;
+          state.home = false; state.dx = state.dy = state.vx = state.vy = 0; dirty = true;
+        }
+        const manual = state.dx !== 0 || state.dy !== 0;
+        if (!dirty && !manual && (media.matches || paused)) {
+          frame = requestAnimationFrame(draw); return;
+        }
+        dirty = false;
+        angle+=state.dx;tilt=clampTilt(tilt+state.dy);state.dx=0;state.dy=0;
         if(!state.active){
           if(media.matches || paused){state.vx=0;state.vy=0;}
           else {
             const step=delta/16.667;
-            angle+=state.vx*step;tilt=Math.max(-1.2,Math.min(1.2,tilt+state.vy*step));
+            angle+=state.vx*step;tilt=clampTilt(tilt+state.vy*step);
             state.vx*=Math.pow(.92,step);state.vy*=Math.pow(.92,step);
             if(Math.abs(state.vx)+Math.abs(state.vy)<.001)angle+=delta*.00007;
           }
         }
 
         ctx.clearRect(0, 0, W, H);
-
+        const glow = ctx.createRadialGradient(W/2, H/2, 155, W/2, H/2, 208);
+        glow.addColorStop(0, '#21416a00'); glow.addColorStop(.48, '#3769b833'); glow.addColorStop(1, '#18335b00');
+        ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+        ctx.beginPath(); ctx.arc(W/2, H/2, 175, 0, Math.PI*2);
+        ctx.fillStyle = '#080d17'; ctx.fill();
+        ctx.strokeStyle = '#7ca6df33'; ctx.lineWidth = .7; ctx.stroke();
+        ctx.strokeStyle = '#6b8eb526'; ctx.lineWidth = .5;
+        grid.forEach(line => {
+          ctx.beginPath(); let started = false;
+          line.forEach(point => {
+            const v = project(point);
+            if (v.z < 0) { started = false; return; }
+            if (started) ctx.lineTo(v.x, v.y); else ctx.moveTo(v.x, v.y);
+            started = true;
+          }); ctx.stroke();
+        });
         points.forEach(p => {
-          const v = project(p.lat, p.lon);
+          const v = project(p);
           if (v.z < 0) return;
-          const alpha = p.land ? 0.28 + v.z * 0.65 : 0.1 + v.z * 0.18;
-          const radius = p.land ? 1.7 : 0.75;
+          const alpha = 0.25 + v.z * 0.65;
+          const radius = .65 + v.z * .55;
           ctx.beginPath();
           ctx.arc(v.x, v.y, radius, 0, Math.PI * 2);
-          ctx.fillStyle = p.land ? `rgba(200,204,210,${alpha})` : `rgba(80,90,105,${alpha})`;
+          ctx.fillStyle = `rgba(195,217,244,${alpha})`;
           ctx.fill();
         });
 
-        const kol = project(KOL_LAT, KOL_LON);
+        const kol = project(city);
         if (kol.z > 0.05) {
           const pulseFactor = 0.65 + 0.35 * Math.sin(pulse);
           const ringR = 10 + 6 * pulseFactor;
@@ -160,12 +161,10 @@ export function RotatingGlobe() {
           ctx.arc(kol.x, kol.y, 4.5, 0, Math.PI * 2);
           ctx.fillStyle = '#ff5722';
           ctx.fill();
-          ctx.font = '600 10.5px "Space Mono", monospace';
-          ctx.fillStyle = `rgba(255,120,80,${Math.min(1, kol.z * 2)})`;
-          ctx.fillText('KOLKATA · WB', kol.x + 13, kol.y - 8);
-          ctx.font = '9px "Space Mono", monospace';
-          ctx.fillStyle = `rgba(160,100,80,${Math.min(1, kol.z * 1.5)})`;
-          ctx.fillText('22.57°N  88.36°E', kol.x + 13, kol.y + 6);
+          ctx.font = '600 13px "DM Sans", sans-serif';
+          const labelX = kol.x > W - 125 ? kol.x - 91 : kol.x + 13;
+          ctx.fillStyle = '#080d17e8'; ctx.fillRect(labelX - 5, kol.y - 26, 77, 27);
+          ctx.fillStyle = '#f8fafc'; ctx.fillText('Kolkata', labelX + 3, kol.y - 8);
         }
       }
       frame = requestAnimationFrame(draw);
@@ -195,13 +194,13 @@ export function RotatingGlobe() {
         <line x1="270" y1="41" x2="270" y2="449" stroke="#333" strokeWidth="0.5" strokeDasharray="2 8" />
         <line x1="66" y1="245" x2="474" y2="245" stroke="#333" strokeWidth="0.5" strokeDasharray="2 8" />
       </svg>
-      <canvas ref={canvasRef} className="earth-canvas" tabIndex="0" role="img" aria-label="Rotate globe: drag in any direction or use the arrow keys"
-        onPointerDown={e=>{if(e.button!==0)return;const state=drag.current;Object.assign(state,{active:true,x:e.clientX,y:e.clientY,vx:0,vy:0,moved:0,time:performance.now()});e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.focus({preventScroll:true});}}
-        onPointerMove={e=>{const state=drag.current;if(!state.active)return;const now=performance.now(),dt=Math.max(now-state.time,8),dx=(e.clientX-state.x)*.008,dy=(e.clientY-state.y)*.008;state.dx+=dx;state.dy+=dy;state.vx=dx*16.667/dt;state.vy=dy*16.667/dt;state.moved+=Math.abs(e.clientX-state.x)+Math.abs(e.clientY-state.y);state.x=e.clientX;state.y=e.clientY;state.time=now;}}
+      <canvas ref={canvasRef} className="earth-canvas" tabIndex="0" role="img" aria-label="Interactive world globe with Kolkata marked. Drag or use arrow keys to rotate. Press Home to return to Kolkata."
+        onPointerDown={e=>{if(e.button!==0 || !e.isPrimary)return;const state=drag.current;Object.assign(state,{active:true,pointerId:e.pointerId,x:e.clientX,y:e.clientY,vx:0,vy:0,moved:0,time:performance.now()});e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.focus({preventScroll:true});}}
+        onPointerMove={e=>{const state=drag.current;if(!state.active || state.pointerId!==e.pointerId)return;const scale=3.5/e.currentTarget.getBoundingClientRect().width,now=performance.now(),dt=Math.max(now-state.time,8),dx=(e.clientX-state.x)*scale,dy=(e.clientY-state.y)*scale;state.dx+=dx;state.dy+=dy;state.vx=dx*16.667/dt;state.vy=dy*16.667/dt;state.moved+=Math.abs(e.clientX-state.x)+Math.abs(e.clientY-state.y);state.x=e.clientX;state.y=e.clientY;state.time=now;}}
         onPointerUp={release} onPointerCancel={release} onLostPointerCapture={()=>{drag.current.active=false;}}
-        onKeyDown={e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const state=drag.current;state.vx=state.vy=0;if(e.key==='ArrowLeft')state.dx-=.15;if(e.key==='ArrowRight')state.dx+=.15;if(e.key==='ArrowUp')state.dy-=.15;if(e.key==='ArrowDown')state.dy+=.15;}}/>
+        onKeyDown={e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))return;e.preventDefault();const state=drag.current;state.vx=state.vy=0;if(e.key==='Home')state.home=true;if(e.key==='ArrowLeft')state.dx-=.15;if(e.key==='ArrowRight')state.dx+=.15;if(e.key==='ArrowUp')state.dy-=.15;if(e.key==='ArrowDown')state.dy+=.15;}}/>
 
-      <span className="globe-caption">Kolkata · West Bengal, India<small>22.57° N · 88.36° E · DRAG TO EXPLORE</small></span>
+      <div className="globe-caption">Kolkata · West Bengal, India<small>22.57° N · 88.36° E · Drag or use arrow keys</small><button className="globe-reset" onClick={() => {drag.current.home = true;}}>Locate Kolkata</button></div>
     </div>
   );
 }

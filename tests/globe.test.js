@@ -23,11 +23,17 @@ test('rotation preserves a spherical surface and hides the opposite hemisphere',
   assert.equal(clampTilt(-100), -1.2);
 });
 
-test('only the two supplied projects expose live demos', () => {
+test('curated projects retain their exact order and approved live demos', () => {
   assert.deepEqual(projects.filter(p => p.url).map(p => p.url), [
-    'https://reconnect-network.vercel.app/', 'https://rudroforge-ai1.vercel.app/dashboard',
+    'https://reconnect-network.vercel.app/', 'https://hackmate-tech.vercel.app', 'https://rudroforge-ai1.vercel.app/dashboard',
   ]);
-  assert.equal(projects.length, 6);
+  assert.deepEqual(projects.map(p => p.id), ['reconnect', 'hackmate', 'forgeai', 'kaamconnect']);
+  for (const category of ['Full-stack', 'AI']) {
+    const matches = projects.filter(p => (p.categories || [p.type]).includes(category));
+    assert.ok(matches.length > 0);
+    assert.ok(matches.some(p => p.id === 'hackmate'));
+  }
+  assert.equal(projects[1].githubUrl, 'https://github.com/RUDRO-PRO/HACKMATE');
   assert.match(events.find(e => e.id === 'hacknex').detail, /36-hour hackathon/);
   const aki = events.find(e => e.id === 'hacktoberfest');
   assert.equal(aki.title, 'AKI HACKS (MLH Hacktoberfest)');

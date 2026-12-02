@@ -616,6 +616,12 @@ body{min-width:320px}
 
 /* Shared motion rhythm: short settling curves, small travel, stable hit areas. */
 :root{--ease-settle:cubic-bezier(.22,1,.36,1);--ease-spring:cubic-bezier(.2,.8,.25,1.12)}
+.project-card-summary{font-size:14px;line-height:1.7;color:#b9b4c1;margin:0 0 16px}
+.project-live-link{font-size:12px;overflow-wrap:anywhere;margin-top:12px;min-height:36px}
+.project-detail-section{margin:24px 0;color:#c9c2d0;font-size:14px;line-height:1.75}
+.project-detail-section h3{font-size:16px;color:#f8fafc;margin-bottom:10px}
+.project-detail-section ul{padding-left:20px;list-style:disc}
+.project-detail-section li+li{margin-top:12px}
 .reveal{animation:none;opacity:0;transform:translate3d(0,14px,0);transition:opacity .42s var(--ease-settle),transform .55s var(--ease-settle);transition-delay:var(--reveal-delay,0ms)}
 .reveal.revealed,.reveal:focus-within{opacity:1;transform:none}
 .reveal:focus-within{transition-delay:0ms}

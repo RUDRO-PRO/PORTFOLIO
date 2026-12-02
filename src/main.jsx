@@ -126,9 +126,9 @@ function ResumeLink({ compact = false }) {
     .some(p => p.replace('/public', '') === profile.resume);
   if (profile.resume && (pdfExists || /^https?:/.test(profile.resume))) {
     return (
-      <a href={profile.resume} download className={compact ? 'dock-item' : 'button secondary'} aria-label="Download résumé">
+      <a href={profile.resume} download className={compact ? 'dock-item' : 'button secondary'} aria-label="Download Résumé" title="Download Résumé">
         <Download size={18} />
-        {compact ? <span className="tooltip">Download CV</span> : 'Download CV'}
+        {compact ? <span className="tooltip">Download Résumé</span> : 'Download Résumé'}
       </a>
     );
   }

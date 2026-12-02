@@ -35,8 +35,8 @@ export const profile = {
   leetcodeHandle: 'RUDROO',
   leetcodeStats:  '',
 
-  // CV/Resume — place resume.pdf in /public/ or link a hosted URL
-  cvUrl:        '/resume.pdf',
+  // CV/Resume — place Rudro_resume.pdf in /public/ or link a hosted URL
+  cvUrl:        '/Rudro_resume.pdf',
   get resume()  { return this.cvUrl; },
 };
 

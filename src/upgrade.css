@@ -13,7 +13,6 @@
    ══════════════════════════════════════════════════════════════════════════ */
 .hero-load-1,
 .hero-load-2,
-.hero-load-3,
 .hero-load-4,
 .hero-load-5 {
   opacity: 0;
@@ -42,17 +41,30 @@
   letter-spacing: -.035em;
 }
 
-/* Portrait parallax + silhouette cutout */
+/* Portrait parallax; the asset carries its own transparent matte. */
 .portrait-wrap {
   height: 95%;
   width: min(51vw, 610px);
   transform: translateX(-50%);
-  transition: transform .5s ease-out, opacity .65s .18s cubic-bezier(.22,.68,0,1.1);
-  mix-blend-mode: normal;
+  transition: transform .5s ease-out;
+  overflow: visible;
+  opacity: 1;
   z-index: 1;
-  clip-path: polygon(39% 14%,42% 11%,48% 9%,57% 9%,63% 12%,64% 16%,62% 22%,63% 26%,61% 32%,59% 35%,59% 38%,70% 42%,78% 49%,86% 65%,93% 70%,85% 73%,85% 85%,82% 100%,19% 100%,18% 80%,19% 73%,11% 70%,17% 55%,22% 46%,29% 41%,41% 37%,41% 35%,40% 31%,39% 27%,39% 22%,38% 17%);
 }
-.hero-portrait { height: 100%; width: 100%; object-fit: contain; mix-blend-mode: normal; }
+.hero-portrait {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  object-position: center top;
+  -webkit-mask-image: linear-gradient(to bottom, black 80%, rgba(0, 0, 0, 0.55) 91%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 80%, rgba(0, 0, 0, 0.55) 91%, transparent 100%);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/* Keep the portrait fully opaque while it settles; only the bottom mask fades. */
+.portrait-wrap.hero-load-3,
+.page-loaded .portrait-wrap.hero-load-3 { opacity: 1; }
 
 /* Floating callout badge */
 .hero-callout {
@@ -539,12 +551,6 @@
 }
 .hero-title .title-star{-webkit-text-fill-color:var(--orange)}
 
-/* End just below the elbows without rescaling the face or shifting its center.
-   Keep the silhouette and fade into the cosmic canvas above the dock. */
-.hero-stage .portrait-wrap{
- -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 77%,transparent 85%);
- mask-image:linear-gradient(to bottom,#000 0%,#000 77%,transparent 85%);
-}
 .motion-paused .page-content,.motion-paused dialog[open]{animation:none;opacity:1;transform:none}
 .dock-tucked{bottom:15px}
 
@@ -554,7 +560,6 @@ body{min-width:320px}
  .hero-stage{min-height:580px}
  .hero-stage .portrait-wrap{height:min(100%,600px);top:0;bottom:auto}
 }
-.hero-stage .portrait-fade{display:none}
 .hero-intro,.project-info>div,.event-heading>div{min-width:0}
 .hero-intro p,.project-info h3,.event-heading h3{overflow-wrap:anywhere}
 

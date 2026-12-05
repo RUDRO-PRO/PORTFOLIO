@@ -244,7 +244,6 @@ function Hero() {
             alt="Rudro Chakraborty"
             fetchPriority="high"
           />
-          <div className="portrait-fade" />
         </div>
 
         {/* Callout badge */}

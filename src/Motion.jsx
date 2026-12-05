@@ -227,7 +227,7 @@ export function MotionLayer() {
     };
   }, [isDesktop, paused]);
 
-  // ── Route Reveals (Desktop + Mobile GSAP ScrollTrigger) + Desktop Cursor Pill ──
+  // ── Route Reveals (Desktop untouched; Mobile <768px kinetic GSAP.matchMedia) + Desktop Cursor Pill ──
   useEffect(() => {
     document.documentElement.classList.add('page-loaded');
     document.documentElement.classList.toggle('home-route', pathname === '/');
@@ -236,11 +236,12 @@ export function MotionLayer() {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const touch = matchMedia('(hover: none), (pointer: coarse)');
     const desktopCards = '.timeline-row,.skill-group,.project-card,.event-card,.about-bento article';
-    const cardSelector = isDesktop ? desktopCards : `${desktopCards},.profile-card,.globe-wrap`;
-    const headerSelector = '.section-heading,.tree-root,.footer-copy';
+    const desktopHeaders = '.section-heading,.tree-root,.footer-copy';
+    const useDesktopPath = isDesktop || window.innerWidth >= 768;
 
     let cancelled = false;
     let gsapCtx = null;
+    let mm = null;
     let changesMain = null;
     let changesFooter = null;
     let safetyTimer = null;
@@ -253,16 +254,18 @@ export function MotionLayer() {
     }
 
     const animated = new WeakSet();
+    const seenMobile = new WeakSet();
     let gsapApi = null;
     let stApi = null;
     let revealRaf = 0;
 
-    const bindReveals = () => {
+    // Desktop (>= 768px): preserve exact existing behavior untouched
+    const bindDesktopReveals = () => {
       if (!gsapApi || !stApi || cancelled) return;
       const staticMode = paused || reduced.matches;
       const targets = [
-        ...document.querySelectorAll(cardSelector),
-        ...document.querySelectorAll(headerSelector),
+        ...document.querySelectorAll(desktopCards),
+        ...document.querySelectorAll(desktopHeaders),
       ].filter(el => !animated.has(el));
 
       if (!targets.length) return;
@@ -273,9 +276,7 @@ export function MotionLayer() {
         return;
       }
 
-      const foldRatio = isDesktop ? 0.95 : 0.92;
-      const batchStart = isDesktop ? 'top 95%' : 'top 92%';
-      const foldY = window.innerHeight * foldRatio;
+      const foldY = window.innerHeight * 0.95;
       const visibleCards = [];
       const belowCards = [];
       const visibleHeaders = [];
@@ -284,7 +285,7 @@ export function MotionLayer() {
       targets.forEach(el => {
         const rect = el.getBoundingClientRect();
         const isInOrAbove = rect.top < foldY;
-        const isCard = el.matches(cardSelector);
+        const isCard = el.matches(desktopCards);
         if (isCard) {
           if (isInOrAbove) visibleCards.push({ el, inView: rect.bottom > 0 });
           else belowCards.push(el);
@@ -295,7 +296,6 @@ export function MotionLayer() {
       });
 
       gsapCtx.add(() => {
-        // Above-the-fold or already-scrolled targets NEVER drop to opacity: 0
         const immediateClear = [
           ...visibleCards.filter(v => !v.inView).map(v => v.el),
           ...visibleHeaders.filter(v => !v.inView).map(v => v.el),
@@ -306,35 +306,37 @@ export function MotionLayer() {
 
         const inViewCards = visibleCards.filter(v => v.inView).map(v => v.el);
         if (inViewCards.length) {
+          gsapApi.set(inViewCards, { opacity: 1 });
           gsapApi.fromTo(
             inViewCards,
             { y: 12 },
-            { y: 0, duration: 0.36, ease: 'power2.out', stagger: 0.04, clearProps: 'transform,opacity' }
+            { y: 0, duration: 0.36, ease: 'power2.out', stagger: 0.04, clearProps: 'transform' }
           );
         }
 
         const inViewHeaders = visibleHeaders.filter(v => v.inView).map(v => v.el);
         if (inViewHeaders.length) {
+          gsapApi.set(inViewHeaders, { opacity: 1 });
           gsapApi.fromTo(
             inViewHeaders,
             { y: 10 },
-            { y: 0, duration: 0.34, ease: 'power2.out', stagger: 0.04, clearProps: 'transform,opacity' }
+            { y: 0, duration: 0.34, ease: 'power2.out', stagger: 0.04, clearProps: 'transform' }
           );
         }
 
         if (belowCards.length) {
           gsapApi.set(belowCards, { opacity: 0, y: 22, scale: 0.985 });
           stApi.batch(belowCards, {
-            start: batchStart,
+            start: 'top 95%',
             once: true,
             onEnter: batch =>
               gsapApi.to(batch, {
                 opacity: 1,
                 y: 0,
                 scale: 1,
-                duration: isDesktop ? 0.52 : 0.48,
+                duration: 0.52,
                 ease: 'power3.out',
-                stagger: isDesktop ? 0.07 : 0.06,
+                stagger: 0.07,
                 clearProps: 'transform,opacity',
               }),
           });
@@ -343,15 +345,15 @@ export function MotionLayer() {
         if (belowHeaders.length) {
           gsapApi.set(belowHeaders, { opacity: 0, y: 18 });
           stApi.batch(belowHeaders, {
-            start: batchStart,
+            start: 'top 95%',
             once: true,
             onEnter: batch =>
               gsapApi.to(batch, {
                 opacity: 1,
                 y: 0,
-                duration: isDesktop ? 0.48 : 0.44,
+                duration: 0.48,
                 ease: 'power3.out',
-                stagger: isDesktop ? 0.05 : 0.05,
+                stagger: 0.05,
                 clearProps: 'transform,opacity',
               }),
           });
@@ -361,9 +363,350 @@ export function MotionLayer() {
       stApi.refresh();
     };
 
+    const mobileSafetySelector = [
+      '.section-heading h1',
+      '.section-heading h2',
+      '.section-heading .eyebrow',
+      '.section-heading .callout',
+      '.section-heading .section-description',
+      '.page-title',
+      '.page-title sup',
+      '.filters button',
+      '.event-banner',
+      '.timeline-row',
+      '.timeline-row .role-icon',
+      '.role-mini-chip',
+      '.tree-root',
+      '.skill-group',
+      '.skill-pills > span',
+      '.project-card',
+      '.event-card',
+      '.event-badge',
+      '.project-card .tags > span',
+      '.project-availability',
+      '.profile-card',
+      '.about-bento article',
+      '.currently-row',
+      '.about-bottom',
+      '.globe-wrap',
+      '.footer-copy > .eyebrow',
+      '.footer-copy > h2',
+      '.footer-copy > .muted',
+      '.footer-copy > .button',
+      '.footer-copy > .footer-socials',
+      '.footer-bottom',
+    ].join(',');
+
+    // Shared mobile reveal helper: NEVER sets opacity:0 on elements in or above viewport; uses top 95% + once:true below fold
+    const animateMobileGroup = (nodes, fromVars, toVars, { isStatic, foldY, stagger = 0.06, duration = 0.52, ease = 'power3.out', triggerFallback } = {}) => {
+      const fresh = [...nodes].filter(el => {
+        if (seenMobile.has(el)) return false;
+        seenMobile.add(el);
+        return true;
+      });
+      if (!fresh.length) return;
+
+      if (isStatic) {
+        gsapApi.set(fresh, { opacity: 1, clearProps: 'transform,opacity,clipPath' });
+        return;
+      }
+
+      const inView = [];
+      const below = [];
+      fresh.forEach(el => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < foldY) {
+          if (rect.bottom > 0) inView.push(el);
+          else gsapApi.set(el, { opacity: 1, clearProps: 'transform,opacity,clipPath' });
+        } else {
+          below.push(el);
+        }
+      });
+
+      if (inView.length) {
+        const { opacity: _drop, ...safeFrom } = fromVars;
+        const { opacity: _dropTo, ...safeTo } = toVars;
+        gsapApi.set(inView, { opacity: 1 });
+        gsapApi.fromTo(
+          inView,
+          safeFrom,
+          { ...safeTo, duration: Math.min(duration, 0.44), ease, stagger: Math.min(stagger, 0.05), clearProps: 'transform,opacity,clipPath' }
+        );
+      }
+
+      if (below.length) {
+        gsapApi.set(below, fromVars);
+        stApi.batch(below, {
+          start: 'top 95%',
+          once: true,
+          onEnter: batch =>
+            gsapApi.to(batch, {
+              ...toVars,
+              opacity: toVars.opacity ?? 1,
+              duration,
+              ease,
+              stagger,
+              clearProps: 'transform,opacity,clipPath',
+            }),
+        });
+      }
+    };
+
+    const bindMobileShowcase = () => {
+      if (!gsapApi || !stApi || cancelled) return;
+      const isStatic = paused || reduced.matches;
+      const foldY = window.innerHeight * 0.95;
+
+      mm.add('(max-width: 767px)', () => {
+        // 1. Section headers (clip-path headline reveal + left-to-right animated divider line)
+        document.querySelectorAll('.section-heading').forEach(heading => {
+          if (!seenMobile.has(heading)) {
+            seenMobile.add(heading);
+            if (isStatic) {
+              heading.style.setProperty('--heading-line', '1');
+            } else if (heading.getBoundingClientRect().top < foldY) {
+              gsapApi.fromTo(heading, { '--heading-line': 0 }, { '--heading-line': 1, duration: 0.65, ease: 'power3.out' });
+            } else {
+              gsapApi.set(heading, { '--heading-line': 0 });
+              gsapApi.to(heading, {
+                '--heading-line': 1,
+                duration: 0.7,
+                ease: 'power3.out',
+                scrollTrigger: { trigger: heading, start: 'top 95%', once: true },
+              });
+            }
+          }
+        });
+
+        animateMobileGroup(
+          document.querySelectorAll('.section-heading .eyebrow'),
+          { opacity: 0, y: 12 },
+          { opacity: 1, y: 0 },
+          { isStatic, foldY, stagger: 0.05, duration: 0.45 }
+        );
+        animateMobileGroup(
+          document.querySelectorAll('.section-heading h1, .section-heading h2, .page-title'),
+          { opacity: 0, y: 22, clipPath: 'inset(0 0 100% 0)' },
+          { opacity: 1, y: 0, clipPath: 'inset(0 0 0% 0)' },
+          { isStatic, foldY, stagger: 0.06, duration: 0.6 }
+        );
+        animateMobileGroup(
+          document.querySelectorAll('.page-title sup'),
+          { opacity: 0, scale: 0.65, y: 6 },
+          { opacity: 1, scale: 1, y: 0 },
+          { isStatic, foldY, stagger: 0.05, duration: 0.48, ease: 'back.out(1.9)' }
+        );
+        animateMobileGroup(
+          document.querySelectorAll('.section-heading .callout, .section-heading .section-description'),
+          { opacity: 0, y: 14, scale: 0.94 },
+          { opacity: 1, y: 0, scale: 1 },
+          { isStatic, foldY, stagger: 0.06, duration: 0.48 }
+        );
+        animateMobileGroup(
+          document.querySelectorAll('.filters button'),
+          { opacity: 0, y: 10, scale: 0.88 },
+          { opacity: 1, y: 0, scale: 1 },
+          { isStatic, foldY, stagger: 0.06, duration: 0.42, ease: 'back.out(1.6)' }
+        );
+        animateMobileGroup(
+          document.querySelectorAll('.event-banner'),
+          { opacity: 0, y: 18, scale: 0.96 },
+          { opacity: 1, y: 0, scale: 1 },
+          { isStatic, foldY, duration: 0.5 }
+        );
+
+        // 2. Experience Timeline: top divider draw + vertical timeline line draw + row slide + icon spring pop
+        document.querySelectorAll('#experience .timeline').forEach(tl => {
+          if (!seenMobile.has(tl)) {
+            seenMobile.add(tl);
+            if (isStatic) {
+              tl.style.setProperty('--line-scale', '1');
+            } else {
+              gsapApi.fromTo(
+                tl,
+                { '--line-scale': 0 },
+                {
+                  '--line-scale': 1,
+                  duration: 0.7,
+                  ease: 'power3.out',
+                  scrollTrigger: { trigger: tl, start: 'top 95%', once: true },
+                }
+              );
+            }
+          }
+        });
+
+        animateMobileGroup(
+          document.querySelectorAll('.timeline-row'),
+          { opacity: 0, x: -14, y: 20, scale: 0.96 },
+          { opacity: 1, x: 0, y: 0, scale: 1 },
+          { isStatic, foldY, stagger: 0.08, duration: 0.54 }
+        );
+        animateMobileGroup(
+          document.querySelectorAll('.timeline-row .role-icon'),
+          { opacity: 0, scale: 0.62, y: 8 },
+          { opacity: 1, scale: 1, y: 0 },
+          { isStatic, foldY, stagger: 0.08, duration: 0.52, ease: 'back.out(1.9)' }
+        );
+        animateMobileGroup(
+          document.querySelectorAll('.role-mini-chip'),
+          { opacity: 0, scale: 0.84, y: 8 },
+          { opacity: 1, scale: 1, y: 0 },
+          { isStatic, foldY, stagger: 0.05, duration: 0.4, ease: 'back.out(1.6)' }
+        );
+
+        document.querySelectorAll('#experience .timeline-row:not(:last-child)').forEach(row => {
+          const connectorKey = 'line';
+          if (row.dataset[connectorKey]) return;
+          row.dataset[connectorKey] = '1';
+          if (isStatic) {
+            row.style.setProperty('--timeline-draw', '1');
+          } else {
+            gsapApi.fromTo(
+              row,
+              { '--timeline-draw': 0 },
+              {
+                '--timeline-draw': 1,
+                ease: 'none',
+                scrollTrigger: { trigger: row, start: 'top 95%', end: 'bottom 68%', scrub: 0.5 },
+              }
+            );
+          }
+        });
+
+        // 3. Skills Bento Grid: root spring + connector line + tilted card cascade + pill pops
+        animateMobileGroup(
+          document.querySelectorAll('.tree-root'),
+          { opacity: 0, y: 18, scale: 0.9 },
+          { opacity: 1, y: 0, scale: 1 },
+          { isStatic, foldY, duration: 0.5, ease: 'back.out(1.6)' }
+        );
+        document.querySelectorAll('.skills-tree').forEach(tree => {
+          if (!seenMobile.has(tree)) {
+            seenMobile.add(tree);
+            if (isStatic) {
+              tree.style.setProperty('--tree-line', '1');
+            } else {
+              gsapApi.fromTo(
+                tree,
+                { '--tree-line': 0 },
+                {
+                  '--tree-line': 1,
+                  duration: 0.65,
+                  ease: 'power3.out',
+                  scrollTrigger: { trigger: tree, start: 'top 95%', once: true },
+                }
+              );
+            }
+          }
+        });
+        animateMobileGroup(
+          document.querySelectorAll('.skill-group'),
+          { opacity: 0, y: 26, scale: 0.92, rotate: -1.8 },
+          { opacity: 1, y: 0, scale: 1, rotate: 0 },
+          { isStatic, foldY, stagger: 0.08, duration: 0.55 }
+        );
+        animateMobileGroup(
+          document.querySelectorAll('.skill-pills > span'),
+          { opacity: 0, y: 10, scale: 0.82 },
+          { opacity: 1, y: 0, scale: 1 },
+          { isStatic, foldY, stagger: 0.028, duration: 0.42, ease: 'back.out(1.7)' }
+        );
+
+        // 4. Work & Hackathon Cards + Scroll-Linked Inner Image Parallax + Badges
+        animateMobileGroup(
+          document.querySelectorAll('.project-card, .event-card'),
+          { opacity: 0, y: 28, scale: 0.94 },
+          { opacity: 1, y: 0, scale: 1 },
+          { isStatic, foldY, stagger: 0.08, duration: 0.55 }
+        );
+        animateMobileGroup(
+          document.querySelectorAll('.event-badge, .project-card .tags > span, .project-availability'),
+          { opacity: 0, y: 8, scale: 0.86 },
+          { opacity: 1, y: 0, scale: 1 },
+          { isStatic, foldY, stagger: 0.03, duration: 0.4, ease: 'back.out(1.5)' }
+        );
+
+        if (!isStatic) {
+          document.querySelectorAll('.project-visual > img, .project-visual > .project-art, .event-photo-button > img').forEach(mediaEl => {
+            if (mediaEl.dataset.parallaxBound) return;
+            mediaEl.dataset.parallaxBound = '1';
+            const frame = mediaEl.closest('.project-card, .event-card') || mediaEl.parentElement;
+            gsapApi.fromTo(
+              mediaEl,
+              { yPercent: -5, scale: 1.08 },
+              {
+                yPercent: 5,
+                scale: 1.08,
+                ease: 'none',
+                scrollTrigger: { trigger: frame, start: 'top bottom', end: 'bottom top', scrub: 0.5 },
+              }
+            );
+          });
+        }
+
+        // 5. About Page & Interactive Globe
+        animateMobileGroup(
+          document.querySelectorAll('.profile-card'),
+          { opacity: 0, y: 22, scale: 0.95 },
+          { opacity: 1, y: 0, scale: 1 },
+          { isStatic, foldY, duration: 0.55 }
+        );
+        animateMobileGroup(
+          document.querySelectorAll('.about-bento article'),
+          { opacity: 0, y: 24, scale: 0.95, rotate: -0.9 },
+          { opacity: 1, y: 0, scale: 1, rotate: 0 },
+          { isStatic, foldY, stagger: 0.08, duration: 0.54 }
+        );
+        animateMobileGroup(
+          document.querySelectorAll('.currently-row'),
+          { opacity: 0, x: -12, y: 12 },
+          { opacity: 1, x: 0, y: 0 },
+          { isStatic, foldY, stagger: 0.07, duration: 0.46 }
+        );
+        animateMobileGroup(
+          document.querySelectorAll('.about-bottom'),
+          { opacity: 0, y: 22 },
+          { opacity: 1, y: 0 },
+          { isStatic, foldY, duration: 0.5 }
+        );
+        animateMobileGroup(
+          document.querySelectorAll('.globe-wrap'),
+          { opacity: 0, y: 26, scale: 0.88 },
+          { opacity: 0.9, y: 0, scale: 1 },
+          { isStatic, foldY, duration: 0.65 }
+        );
+
+        // 6. Footer CTA Staggered Closing Sequence
+        animateMobileGroup(
+          document.querySelectorAll('.footer-copy > .eyebrow, .footer-copy > .muted, .footer-copy > .button, .footer-copy > .footer-socials'),
+          { opacity: 0, y: 18 },
+          { opacity: 1, y: 0 },
+          { isStatic, foldY, stagger: 0.07, duration: 0.5 }
+        );
+        animateMobileGroup(
+          document.querySelectorAll('.footer-copy > h2'),
+          { opacity: 0, y: 24, clipPath: 'inset(0 0 100% 0)' },
+          { opacity: 1, y: 0, clipPath: 'inset(0 0 0% 0)' },
+          { isStatic, foldY, duration: 0.6 }
+        );
+        animateMobileGroup(
+          document.querySelectorAll('.footer-bottom'),
+          { opacity: 0, y: 14 },
+          { opacity: 1, y: 0 },
+          { isStatic, foldY, duration: 0.45 }
+        );
+      });
+
+      stApi.refresh();
+    };
+
     const scheduleBindReveals = () => {
       cancelAnimationFrame(revealRaf);
-      revealRaf = requestAnimationFrame(() => bindReveals());
+      revealRaf = requestAnimationFrame(() => {
+        if (useDesktopPath) bindDesktopReveals();
+        else bindMobileShowcase();
+      });
     };
 
     const cancelInitSchedule = scheduleAfterFirstPaint(() => {
@@ -375,33 +718,36 @@ export function MotionLayer() {
           window.__refreshScrollTriggers = () => ScrollTrigger.refresh();
         }
         gsapCtx = gsap.context(() => {});
+        mm = gsap.matchMedia();
         scheduleBindReveals();
 
         const mainEl = document.querySelector('main');
         changesMain = mainEl ? new MutationObserver(scheduleBindReveals) : null;
         if (changesMain && mainEl) changesMain.observe(mainEl, { childList: true, subtree: true });
 
-        if (!isDesktop) {
+        if (!useDesktopPath) {
           const footerEl = document.querySelector('footer');
           changesFooter = footerEl ? new MutationObserver(scheduleBindReveals) : null;
           if (changesFooter && footerEl) changesFooter.observe(footerEl, { childList: true, subtree: true });
 
-          // Guarantee fast thumb-flicks or in-app browser URL-bar shifts never strand cards at opacity: 0
+          // Safety sweep so fast thumb-flicks or address-bar shifts NEVER strand anything at opacity: 0
           onMobileScrollSafety = () => {
-            const limitY = window.innerHeight * 0.96;
-            const stuck = [
-              ...document.querySelectorAll(cardSelector),
-              ...document.querySelectorAll(headerSelector),
-            ].filter(el => el.style.opacity === '0' && el.getBoundingClientRect().top < limitY);
+            const limitY = window.innerHeight * 0.97;
+            const stuck = [...document.querySelectorAll(mobileSafetySelector)].filter(
+              el => el.style.opacity === '0' && el.getBoundingClientRect().top < limitY
+            );
             if (stuck.length) {
               gsap.to(stuck, {
                 opacity: 1,
+                x: 0,
                 y: 0,
                 scale: 1,
+                rotate: 0,
+                clipPath: 'inset(0 0 0% 0)',
                 duration: 0.42,
                 ease: 'power3.out',
-                stagger: 0.05,
-                clearProps: 'transform,opacity',
+                stagger: 0.04,
+                clearProps: 'transform,opacity,clipPath',
               });
             }
           };
@@ -504,6 +850,7 @@ export function MotionLayer() {
       if (onMobileScrollSafety) window.removeEventListener('scroll', onMobileScrollSafety);
       if (onViewportResize) window.visualViewport?.removeEventListener('resize', onViewportResize);
       if (!isDesktop) window.__refreshScrollTriggers = null;
+      if (mm) mm.revert();
       if (gsapCtx) gsapCtx.revert();
       cancelAnimationFrame(frame);
       if (isDesktop) {

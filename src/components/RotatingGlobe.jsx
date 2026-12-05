@@ -148,12 +148,15 @@ export default function RotatingGlobe() {
           state.vy = 0;
         } else {
           const step = delta / 16.667;
+          const isMobileGlobe = window.innerWidth < 768;
+          const damping = isMobileGlobe ? 0.945 : 0.92;
+          const spinSpeed = isMobileGlobe ? 0.00012 : 0.00007;
           angle += state.vx * step;
           tilt = clampTilt(tilt + state.vy * step);
-          state.vx *= Math.pow(0.92, step);
-          state.vy *= Math.pow(0.92, step);
+          state.vx *= Math.pow(damping, step);
+          state.vy *= Math.pow(damping, step);
           if (Math.abs(state.vx) + Math.abs(state.vy) < 0.001) {
-            angle += delta * 0.00007;
+            angle += delta * spinSpeed;
           }
         }
       }

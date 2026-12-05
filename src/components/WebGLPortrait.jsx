@@ -227,6 +227,11 @@ export default function WebGLPortrait({ heroRef, imgRef, wrapRef, src, width = 7
     const fov = 45;
     const fovRad = (fov * Math.PI) / 180;
     const titleEl = isMobile ? heroEl.querySelector('.hero-title') : null;
+    const starEl = isMobile ? heroEl.querySelector('.title-star') : null;
+    const calloutEl = isMobile ? heroEl.querySelector('.hero-callout') : null;
+    const toplineEl = isMobile ? heroEl.querySelector('.hero-topline') : null;
+    const microEl = isMobile ? heroEl.querySelector('.hero-micro') : null;
+    const tagsEl = isMobile ? heroEl.querySelector('.hero-role-tags') : null;
 
     const scene = new Scene();
     const camera = new PerspectiveCamera(fov, window.innerWidth / window.innerHeight, 1, 3000);
@@ -287,14 +292,36 @@ export default function WebGLPortrait({ heroRef, imgRef, wrapRef, src, width = 7
       const dispInput = Math.min(1, p / 0.85);
       uniforms.uProgress.value = easeInOutPower1(dispInput);
       uniforms.uAlpha.value = 1 - smoothstep(0.64, 0.98, p);
-      if (titleEl) {
-        if (p > 0.001) {
-          titleEl.style.transform = `translate3d(0, ${(p * 44).toFixed(2)}px, 0) scale(${(1 - p * 0.07).toFixed(4)})`;
+      if (p > 0.001) {
+        if (titleEl) {
+          titleEl.style.transform = `translate3d(0, ${(p * 46).toFixed(2)}px, 0) scale(${(1 - p * 0.07).toFixed(4)})`;
           titleEl.style.opacity = Math.max(0.35, 1 - p * 0.65).toFixed(3);
-        } else {
+        }
+        if (starEl) {
+          starEl.style.transform = `translate3d(0, ${(-p * 12).toFixed(2)}px, 0) rotate(${(10 + p * 75).toFixed(1)}deg) scale(${(1 + Math.sin(p * Math.PI) * 0.24).toFixed(3)})`;
+        }
+        if (calloutEl) {
+          calloutEl.style.transform = `translate3d(${(p * 10).toFixed(2)}px, ${(-p * 24).toFixed(2)}px, 0) rotate(${(-5 - p * 5).toFixed(2)}deg)`;
+        }
+        if (toplineEl) {
+          toplineEl.style.transform = `translate3d(0, ${(-p * 10).toFixed(2)}px, 0)`;
+        }
+        if (microEl) {
+          microEl.style.transform = `translate3d(0, ${(-p * 10).toFixed(2)}px, 0)`;
+        }
+        if (tagsEl) {
+          tagsEl.style.transform = `translate3d(0, ${(-p * 8).toFixed(2)}px, 0)`;
+        }
+      } else {
+        if (titleEl) {
           titleEl.style.transform = '';
           titleEl.style.opacity = '';
         }
+        if (starEl) starEl.style.transform = '';
+        if (calloutEl) calloutEl.style.transform = '';
+        if (toplineEl) toplineEl.style.transform = '';
+        if (microEl) microEl.style.transform = '';
+        if (tagsEl) tagsEl.style.transform = '';
       }
     };
 
@@ -596,6 +623,11 @@ export default function WebGLPortrait({ heroRef, imgRef, wrapRef, src, width = 7
         titleEl.style.transform = '';
         titleEl.style.opacity = '';
       }
+      if (starEl) starEl.style.transform = '';
+      if (calloutEl) calloutEl.style.transform = '';
+      if (toplineEl) toplineEl.style.transform = '';
+      if (microEl) microEl.style.transform = '';
+      if (tagsEl) tagsEl.style.transform = '';
       imgEl.style.opacity = '1';
       if (points) scene.remove(points);
       if (geometry) geometry.dispose();

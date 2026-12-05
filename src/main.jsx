@@ -128,9 +128,52 @@ function Header() {
 
 // ─── Persistent Bottom Dock ───────────────────────────────────────────────────
 function Dock() {
+  const { pathname } = useLocation();
+  const dockRef = useRef(null);
+  const [indicator, setIndicator] = useState({ x: 0, y: 0, w: 0, h: 0, show: false });
+
+  useEffect(() => {
+    const updatePill = () => {
+      const nav = dockRef.current;
+      if (!nav || window.innerWidth >= 768 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setIndicator(prev => (prev.show ? { ...prev, show: false } : prev));
+        return;
+      }
+      const activeEl = nav.querySelector('.dock-item.active');
+      if (!activeEl) {
+        setIndicator(prev => (prev.show ? { ...prev, show: false } : prev));
+        return;
+      }
+      setIndicator({
+        x: activeEl.offsetLeft,
+        y: activeEl.offsetTop,
+        w: activeEl.offsetWidth,
+        h: activeEl.offsetHeight,
+        show: true,
+      });
+    };
+
+    const raf = requestAnimationFrame(updatePill);
+    window.addEventListener('resize', updatePill, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', updatePill);
+    };
+  }, [pathname]);
+
   return (
     <div className="dock-wrap">
-      <nav className="dock" aria-label="Quick navigation">
+      <nav ref={dockRef} className={`dock ${indicator.show ? 'has-pill' : ''}`} aria-label="Quick navigation">
+        <span
+          className="dock-active-pill"
+          aria-hidden="true"
+          style={{
+            width: indicator.w || 32,
+            height: indicator.h || 36,
+            transform: `translate3d(${indicator.x}px, ${indicator.y}px, 0)`,
+            opacity: indicator.show ? 1 : 0,
+          }}
+        />
         {[
           ['/', Home, 'Home'],
           ['/about', UserRound, 'About'],

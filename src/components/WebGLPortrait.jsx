@@ -218,13 +218,15 @@ export default function WebGLPortrait({ heroRef, imgRef, wrapRef, src, width = 7
     let material = null;
     let points = null;
     let gsapCtx = null;
+    let removeMobileScroll = null;
 
-    const isMobile = window.innerWidth <= 768;
-    const SW = isMobile ? 330 : 460;
+    const isMobile = window.innerWidth < 768;
+    const SW = isMobile ? 340 : 460;
     const SH = Math.round(SW * (height / width));
-    const step = isMobile ? 3 : 2;
+    const step = isMobile ? 4 : 2;
     const fov = 45;
     const fovRad = (fov * Math.PI) / 180;
+    const titleEl = isMobile ? heroEl.querySelector('.hero-title') : null;
 
     const scene = new Scene();
     const camera = new PerspectiveCamera(fov, window.innerWidth / window.innerHeight, 1, 3000);
@@ -244,7 +246,7 @@ export default function WebGLPortrait({ heroRef, imgRef, wrapRef, src, width = 7
     const syncLayout = () => {
       const cw = canvas.clientWidth || window.innerWidth;
       const ch = canvas.clientHeight || window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
 
       renderer.setPixelRatio(dpr);
       renderer.setSize(cw, ch, false);
@@ -275,7 +277,26 @@ export default function WebGLPortrait({ heroRef, imgRef, wrapRef, src, width = 7
     let visible = true;
     let needsRender = true;
     let ready = false;
+    let targetMobileP = 0;
+    let currentMobileP = 0;
     const clock = new Clock();
+
+    const easeInOutPower1 = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+    const applyMobileScrollState = p => {
+      const dispInput = Math.min(1, p / 0.85);
+      uniforms.uProgress.value = easeInOutPower1(dispInput);
+      uniforms.uAlpha.value = 1 - smoothstep(0.64, 0.98, p);
+      if (titleEl) {
+        if (p > 0.001) {
+          titleEl.style.transform = `translate3d(0, ${(p * 44).toFixed(2)}px, 0) scale(${(1 - p * 0.07).toFixed(4)})`;
+          titleEl.style.opacity = Math.max(0.35, 1 - p * 0.65).toFixed(3);
+        } else {
+          titleEl.style.transform = '';
+          titleEl.style.opacity = '';
+        }
+      }
+    };
 
     const syncHandoff = () => {
       const progress = uniforms.uProgress.value;
@@ -295,10 +316,27 @@ export default function WebGLPortrait({ heroRef, imgRef, wrapRef, src, width = 7
       rafId = null;
       if (cancelled || !visible || document.hidden) return;
 
-      const dt = clock.getDelta();
-      const progress = uniforms.uProgress.value;
+      const dt = Math.min(clock.getDelta(), 0.05);
       const paused = document.documentElement.classList.contains('motion-paused');
 
+      let mobileSettling = false;
+      if (isMobile) {
+        if (paused) {
+          currentMobileP = 0;
+          targetMobileP = 0;
+          applyMobileScrollState(0);
+        } else if (Math.abs(targetMobileP - currentMobileP) > 0.0008) {
+          const blend = 1 - Math.exp(-dt * 14);
+          currentMobileP += (targetMobileP - currentMobileP) * blend;
+          if (Math.abs(targetMobileP - currentMobileP) < 0.001) currentMobileP = targetMobileP;
+          applyMobileScrollState(currentMobileP);
+          syncLayout();
+          needsRender = true;
+          mobileSettling = currentMobileP !== targetMobileP;
+        }
+      }
+
+      const progress = uniforms.uProgress.value;
       syncHandoff();
 
       if (!paused && progress > 0.01) {
@@ -311,7 +349,7 @@ export default function WebGLPortrait({ heroRef, imgRef, wrapRef, src, width = 7
         renderOnce();
       }
 
-      if (!paused && progress > 0.001 && uniforms.uAlpha.value > 0.01) {
+      if (!paused && (mobileSettling || (progress > 0.001 && uniforms.uAlpha.value > 0.01))) {
         rafId = requestAnimationFrame(tick);
       }
     };
@@ -422,6 +460,29 @@ export default function WebGLPortrait({ heroRef, imgRef, wrapRef, src, width = 7
 
       heroEl.classList.add('gsap-scrub-active');
 
+      if (isMobile) {
+        // Mobile (<768px): zero pin:true — native window.scrollY maps uProgress smoothly over 280-360px
+        const updateMobileScroll = () => {
+          const range = Math.min(360, Math.max(280, Math.round(window.innerHeight * 0.42)));
+          targetMobileP = Math.max(0, Math.min(1, window.scrollY / range));
+          if (Math.abs(targetMobileP - currentMobileP) > 0.0008 || currentMobileP > 0.001) {
+            wakeRender();
+          }
+        };
+
+        const initialRange = Math.min(360, Math.max(280, Math.round(window.innerHeight * 0.42)));
+        targetMobileP = Math.max(0, Math.min(1, window.scrollY / initialRange));
+        currentMobileP = targetMobileP;
+        applyMobileScrollState(currentMobileP);
+        syncLayout();
+        syncHandoff();
+        if (currentMobileP > 0.001 && uniforms.uAlpha.value > 0.01) wakeRender();
+
+        window.addEventListener('scroll', updateMobileScroll, { passive: true });
+        removeMobileScroll = () => window.removeEventListener('scroll', updateMobileScroll);
+        return;
+      }
+
       gsapCtx = gsap.context(() => {
         const tl = gsap.timeline({
           scrollTrigger: {
@@ -528,8 +589,13 @@ export default function WebGLPortrait({ heroRef, imgRef, wrapRef, src, width = 7
       wrapEl.removeEventListener('transitionend', onWrapTransitionEnd);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
+      removeMobileScroll?.();
       heroEl.classList.remove('gsap-scrub-active');
       if (gsapCtx) gsapCtx.revert();
+      if (titleEl) {
+        titleEl.style.transform = '';
+        titleEl.style.opacity = '';
+      }
       imgEl.style.opacity = '1';
       if (points) scene.remove(points);
       if (geometry) geometry.dispose();

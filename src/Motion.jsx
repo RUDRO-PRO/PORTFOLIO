@@ -227,7 +227,7 @@ export function MotionLayer() {
     };
   }, [isDesktop, paused]);
 
-  // ── Route Reveals + Desktop Cursor Pill ───────────────────────────────────
+  // ── Route Reveals (Desktop + Mobile GSAP ScrollTrigger) + Desktop Cursor Pill ──
   useEffect(() => {
     document.documentElement.classList.add('page-loaded');
     document.documentElement.classList.toggle('home-route', pathname === '/');
@@ -235,93 +235,29 @@ export function MotionLayer() {
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const touch = matchMedia('(hover: none), (pointer: coarse)');
-    const cardSelector = '.timeline-row,.skill-group,.project-card,.event-card,.about-bento article';
+    const desktopCards = '.timeline-row,.skill-group,.project-card,.event-card,.about-bento article';
+    const cardSelector = isDesktop ? desktopCards : `${desktopCards},.profile-card,.globe-wrap`;
     const headerSelector = '.section-heading,.tree-root,.footer-copy';
 
     let cancelled = false;
     let gsapCtx = null;
-    let mobileObserver = null;
-    let mobileFallbackTimer = null;
-    let changes = null;
+    let changesMain = null;
+    let changesFooter = null;
+    let safetyTimer = null;
+    let vpTimer = null;
+    let onMobileScrollSafety = null;
+    let onViewportResize = null;
 
-    if (!isDesktop) {
-      // Mobile (<768px / touch): lightweight IntersectionObserver reveals (start: ~top 95%, once: true)
-      // Guarantees content already in view or passed during fast flicks stays opacity: 1.
-      const seen = new WeakSet();
-      const revealEl = el => {
-        el.classList.add('mobile-visible');
-      };
-
-      mobileObserver = new IntersectionObserver(
-        entries => {
-          entries.forEach(entry => {
-            if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
-              revealEl(entry.target);
-              mobileObserver?.unobserve(entry.target);
-            }
-          });
-        },
-        { threshold: 0, rootMargin: '20px 0px -5% 0px' }
-      );
-
-      const bindMobile = () => {
-        const all = [
-          ...document.querySelectorAll(cardSelector),
-          ...document.querySelectorAll(headerSelector),
-        ];
-        all.forEach(el => {
-          if (seen.has(el)) return;
-          seen.add(el);
-          if (paused || reduced.matches) {
-            revealEl(el);
-            return;
-          }
-          const rect = el.getBoundingClientRect();
-          if (rect.top < window.innerHeight * 0.98) {
-            revealEl(el);
-          } else {
-            el.classList.add('mobile-reveal');
-            mobileObserver.observe(el);
-          }
-        });
-      };
-
-      bindMobile();
-      const mainEl = document.querySelector('main');
-      changes = mainEl ? new MutationObserver(bindMobile) : null;
-      changes?.observe(mainEl, { childList: true, subtree: true });
-
-      // Safety net for in-app browsers if scroll events lag behind fast flicks
-      const onMobileScrollCheck = () => {
-        document.querySelectorAll('.mobile-reveal:not(.mobile-visible)').forEach(el => {
-          if (el.getBoundingClientRect().top <= window.innerHeight * 1.05) {
-            revealEl(el);
-            mobileObserver?.unobserve(el);
-          }
-        });
-      };
-      window.addEventListener('scroll', onMobileScrollCheck, { passive: true });
-      mobileFallbackTimer = setTimeout(onMobileScrollCheck, 600);
-
-      // Hide cursor pill cleanly on mobile/touch
-      if (pill.current) pill.current.style.opacity = '0';
-
-      return () => {
-        cancelled = true;
-        changes?.disconnect();
-        mobileObserver?.disconnect();
-        clearTimeout(mobileFallbackTimer);
-        window.removeEventListener('scroll', onMobileScrollCheck);
-      };
+    if (!isDesktop && pill.current) {
+      pill.current.style.opacity = '0';
     }
 
-    // Desktop (>= 768px): GSAP ScrollTrigger staggered batch reveals + cursor follower pill
     const animated = new WeakSet();
     let gsapApi = null;
     let stApi = null;
     let revealRaf = 0;
 
-    const bindDesktopReveals = () => {
+    const bindReveals = () => {
       if (!gsapApi || !stApi || cancelled) return;
       const staticMode = paused || reduced.matches;
       const targets = [
@@ -337,7 +273,9 @@ export function MotionLayer() {
         return;
       }
 
-      const foldY = window.innerHeight * 0.95;
+      const foldRatio = isDesktop ? 0.95 : 0.92;
+      const batchStart = isDesktop ? 'top 95%' : 'top 92%';
+      const foldY = window.innerHeight * foldRatio;
       const visibleCards = [];
       const belowCards = [];
       const visibleHeaders = [];
@@ -368,37 +306,35 @@ export function MotionLayer() {
 
         const inViewCards = visibleCards.filter(v => v.inView).map(v => v.el);
         if (inViewCards.length) {
-          gsapApi.set(inViewCards, { opacity: 1 });
           gsapApi.fromTo(
             inViewCards,
             { y: 12 },
-            { y: 0, duration: 0.36, ease: 'power2.out', stagger: 0.04, clearProps: 'transform' }
+            { y: 0, duration: 0.36, ease: 'power2.out', stagger: 0.04, clearProps: 'transform,opacity' }
           );
         }
 
         const inViewHeaders = visibleHeaders.filter(v => v.inView).map(v => v.el);
         if (inViewHeaders.length) {
-          gsapApi.set(inViewHeaders, { opacity: 1 });
           gsapApi.fromTo(
             inViewHeaders,
             { y: 10 },
-            { y: 0, duration: 0.34, ease: 'power2.out', stagger: 0.04, clearProps: 'transform' }
+            { y: 0, duration: 0.34, ease: 'power2.out', stagger: 0.04, clearProps: 'transform,opacity' }
           );
         }
 
         if (belowCards.length) {
           gsapApi.set(belowCards, { opacity: 0, y: 22, scale: 0.985 });
           stApi.batch(belowCards, {
-            start: 'top 95%',
+            start: batchStart,
             once: true,
             onEnter: batch =>
               gsapApi.to(batch, {
                 opacity: 1,
                 y: 0,
                 scale: 1,
-                duration: 0.52,
+                duration: isDesktop ? 0.52 : 0.48,
                 ease: 'power3.out',
-                stagger: 0.07,
+                stagger: isDesktop ? 0.07 : 0.06,
                 clearProps: 'transform,opacity',
               }),
           });
@@ -407,15 +343,15 @@ export function MotionLayer() {
         if (belowHeaders.length) {
           gsapApi.set(belowHeaders, { opacity: 0, y: 18 });
           stApi.batch(belowHeaders, {
-            start: 'top 95%',
+            start: batchStart,
             once: true,
             onEnter: batch =>
               gsapApi.to(batch, {
                 opacity: 1,
                 y: 0,
-                duration: 0.48,
+                duration: isDesktop ? 0.48 : 0.44,
                 ease: 'power3.out',
-                stagger: 0.05,
+                stagger: isDesktop ? 0.05 : 0.05,
                 clearProps: 'transform,opacity',
               }),
           });
@@ -427,7 +363,7 @@ export function MotionLayer() {
 
     const scheduleBindReveals = () => {
       cancelAnimationFrame(revealRaf);
-      revealRaf = requestAnimationFrame(() => bindDesktopReveals());
+      revealRaf = requestAnimationFrame(() => bindReveals());
     };
 
     const cancelInitSchedule = scheduleAfterFirstPaint(() => {
@@ -435,12 +371,58 @@ export function MotionLayer() {
         if (cancelled) return;
         gsapApi = gsap;
         stApi = ScrollTrigger;
+        if (!window.__refreshScrollTriggers && !paused && !reduced.matches) {
+          window.__refreshScrollTriggers = () => ScrollTrigger.refresh();
+        }
         gsapCtx = gsap.context(() => {});
         scheduleBindReveals();
 
         const mainEl = document.querySelector('main');
-        changes = mainEl ? new MutationObserver(scheduleBindReveals) : null;
-        if (changes && mainEl) changes.observe(mainEl, { childList: true, subtree: true });
+        changesMain = mainEl ? new MutationObserver(scheduleBindReveals) : null;
+        if (changesMain && mainEl) changesMain.observe(mainEl, { childList: true, subtree: true });
+
+        if (!isDesktop) {
+          const footerEl = document.querySelector('footer');
+          changesFooter = footerEl ? new MutationObserver(scheduleBindReveals) : null;
+          if (changesFooter && footerEl) changesFooter.observe(footerEl, { childList: true, subtree: true });
+
+          // Guarantee fast thumb-flicks or in-app browser URL-bar shifts never strand cards at opacity: 0
+          onMobileScrollSafety = () => {
+            const limitY = window.innerHeight * 0.96;
+            const stuck = [
+              ...document.querySelectorAll(cardSelector),
+              ...document.querySelectorAll(headerSelector),
+            ].filter(el => el.style.opacity === '0' && el.getBoundingClientRect().top < limitY);
+            if (stuck.length) {
+              gsap.to(stuck, {
+                opacity: 1,
+                y: 0,
+                scale: 1,
+                duration: 0.42,
+                ease: 'power3.out',
+                stagger: 0.05,
+                clearProps: 'transform,opacity',
+              });
+            }
+          };
+          window.addEventListener('scroll', onMobileScrollSafety, { passive: true });
+          safetyTimer = setTimeout(onMobileScrollSafety, 650);
+
+          let lastVh = window.visualViewport?.height || window.innerHeight;
+          onViewportResize = () => {
+            const nextVh = window.visualViewport?.height || window.innerHeight;
+            if (Math.abs(nextVh - lastVh) < 12) return;
+            lastVh = nextVh;
+            clearTimeout(vpTimer);
+            vpTimer = setTimeout(() => {
+              if (!cancelled) {
+                ScrollTrigger.refresh();
+                onMobileScrollSafety?.();
+              }
+            }, 140);
+          };
+          window.visualViewport?.addEventListener('resize', onViewportResize);
+        }
       });
     });
 
@@ -503,24 +485,34 @@ export function MotionLayer() {
 
     const restart = () => { hide(); lastTick = 0; };
     restart();
-    reduced.addEventListener('change', restart);
-    touch.addEventListener('change', restart);
-    window.addEventListener('pointermove', move, { passive: true });
-    document.addEventListener('pointerleave', hide);
-    window.addEventListener('blur', hide);
+    if (isDesktop) {
+      reduced.addEventListener('change', restart);
+      touch.addEventListener('change', restart);
+      window.addEventListener('pointermove', move, { passive: true });
+      document.addEventListener('pointerleave', hide);
+      window.addEventListener('blur', hide);
+    }
 
     return () => {
       cancelled = true;
       cancelInitSchedule();
       cancelAnimationFrame(revealRaf);
-      changes?.disconnect();
+      clearTimeout(safetyTimer);
+      clearTimeout(vpTimer);
+      changesMain?.disconnect();
+      changesFooter?.disconnect();
+      if (onMobileScrollSafety) window.removeEventListener('scroll', onMobileScrollSafety);
+      if (onViewportResize) window.visualViewport?.removeEventListener('resize', onViewportResize);
+      if (!isDesktop) window.__refreshScrollTriggers = null;
       if (gsapCtx) gsapCtx.revert();
       cancelAnimationFrame(frame);
-      reduced.removeEventListener('change', restart);
-      touch.removeEventListener('change', restart);
-      window.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerleave', hide);
-      window.removeEventListener('blur', hide);
+      if (isDesktop) {
+        reduced.removeEventListener('change', restart);
+        touch.removeEventListener('change', restart);
+        window.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerleave', hide);
+        window.removeEventListener('blur', hide);
+      }
     };
   }, [pathname, paused, isDesktop]);
 

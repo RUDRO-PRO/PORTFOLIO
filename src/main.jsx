@@ -173,12 +173,15 @@ function Dock() {
   );
 }
 
-// ─── Hero (Desktop >= 768px: Deferred Pinned GSAP + WebGL Portrait; Mobile < 768px: Crisp Fast <img>) ───
+// ─── Hero (Desktop >= 768px: Pinned GSAP + WebGL; Mobile < 768px: Native Scroll + Tuned WebGL) ───
 function Hero() {
   const heroRef = useRef(null);
   const heroImgRef = useRef(null);
   const wrapRef = useRef(null);
   const [mountWebGL, setMountWebGL] = useState(false);
+  const [heroMode, setHeroMode] = useState(() =>
+    typeof window !== 'undefined' && window.innerWidth >= 768 ? 'desktop' : 'mobile'
+  );
 
   useEffect(() => {
     const mqDesktop = matchMedia('(min-width: 768px)');
@@ -193,7 +196,8 @@ function Hero() {
       idleId = 0;
       timerId = 0;
       unbindScroll();
-      if (mqDesktop.matches && !mqReduced.matches) {
+      if (!mqReduced.matches) {
+        setHeroMode(mqDesktop.matches ? 'desktop' : 'mobile');
         setMountWebGL(true);
       }
     };
@@ -215,7 +219,8 @@ function Hero() {
     };
 
     const sync = () => {
-      if (!mqDesktop.matches || mqReduced.matches) {
+      setHeroMode(mqDesktop.matches ? 'desktop' : 'mobile');
+      if (mqReduced.matches) {
         if (idleId && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleId);
         clearTimeout(timerId);
         idleId = 0;
@@ -229,10 +234,11 @@ function Hero() {
         return;
       }
       bindScroll();
+      const fallbackDelay = mqDesktop.matches ? 150 : 200;
       if ('requestIdleCallback' in window) {
         idleId = window.requestIdleCallback(activate, { timeout: 220 });
       } else {
-        timerId = window.setTimeout(activate, 150);
+        timerId = window.setTimeout(activate, fallbackDelay);
       }
     };
 
@@ -280,6 +286,7 @@ function Hero() {
             {mountWebGL && (
               <Suspense fallback={null}>
                 <WebGLPortrait
+                  key={heroMode}
                   heroRef={heroRef}
                   imgRef={heroImgRef}
                   wrapRef={wrapRef}

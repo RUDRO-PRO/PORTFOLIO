@@ -86,8 +86,8 @@ body {
 .webgl-portrait-viewport {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 2;
   display: block;
@@ -774,7 +774,15 @@ body{min-width:320px}
  .profile-card:hover>img{transform:scale(1.025)}
  .event-photo-button:hover img{transform:scale(1.035)}
  .skill-pills>span:hover{transform:translate3d(0,-2px,0)}
- .button:active,.dock-item:active,.filters button:active{transform:scale(.97)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .button:active,.dock-item:active,.filters button:active,.skills-toggle:active,.globe-reset:active,.skill-pills>span:active,.role-mini-chip:active,.text-link:active{transform:scale(.96)}
+ .project-card:active,.event-card:active,.skill-group:active,.about-bento-card:active{transform:scale(.985)}
+ .project-card:active .project-visual,.event-card:active{border-color:#ffffff33}
+}
+@keyframes mobile-hero-rise{
+ from{opacity:1;transform:translate3d(0,14px,0)}
+ to{opacity:1;transform:none}
 }
 .motion-paused .profile-card:hover>img,.motion-paused .project-card:hover,.motion-paused .skill-pills>span:hover{transform:none}
 @media(prefers-reduced-motion:reduce){
@@ -845,16 +853,12 @@ body{min-width:320px}
  .globe-skeleton{min-height:360px}
 }
 
-/* Mobile (< 768px): instant 100% visibility, svh safe spacing, zero WebGL/Lenis/cursor bloat */
-.mobile-reveal{opacity:0;transform:translate3d(0,10px,0);transition:opacity .32s var(--ease-settle),transform .34s var(--ease-settle)}
-.mobile-reveal.mobile-visible{opacity:1;transform:none}
+/* Mobile (< 768px): svh safe spacing, staggered GPU entrance, WebGL particle portrait parity */
 @media(max-width:767px){
- .webgl-portrait-viewport,.live-cursor{display:none!important}
- .hero-load-1,.hero-load-2,.hero-load-2>span,.hero-load-3,.hero-load-4,.hero-load-5{
-  opacity:1!important;transform:none!important;filter:none!important;transition:none!important
- }
+ .live-cursor{display:none!important}
+ .webgl-portrait-viewport{display:block;width:100%;height:100%}
  .portrait-wrap.hero-load-3,.page-loaded .portrait-wrap.hero-load-3{
-  opacity:1!important;transform:translateX(-50%)!important
+  opacity:1;transform:translateX(-50%)
  }
  .hero-pin-root{min-height:100svh}
  .hero{
@@ -926,4 +930,11 @@ body{min-width:320px}
  }
  .hero-stage .hero-intro{grid-column:1;grid-row:1}
  .hero-stage .hero-left{grid-column:1;grid-row:2;gap:12px}
+}
+@media(max-width:767px) and (prefers-reduced-motion:no-preference){
+ .hero-load-1{animation:mobile-hero-rise .42s var(--ease-settle) backwards}
+ .hero-load-2>span:first-child{animation:mobile-hero-rise .46s var(--ease-settle) .04s backwards}
+ .hero-load-2>span:last-child{animation:mobile-hero-rise .46s var(--ease-settle) .09s backwards}
+ .hero-load-4{animation:mobile-hero-rise .44s var(--ease-settle) .12s backwards}
+ .hero-load-5{animation:mobile-hero-rise .46s var(--ease-settle) .16s backwards}
 }

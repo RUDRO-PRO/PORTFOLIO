@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://www.rudroo.me/</loc>
+    <loc>https://rudroo.me/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://www.rudroo.me/about</loc>
+    <loc>https://rudroo.me/about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.rudroo.me/work</loc>
+    <loc>https://rudroo.me/work</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://www.rudroo.me/hackathons</loc>
+    <loc>https://rudroo.me/hackathons</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

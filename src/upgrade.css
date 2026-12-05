@@ -5,41 +5,37 @@
 /* ── Home page: hide header so hero fills the top ── */
 .home-route .header { display: none; }
 
-/* ══ PAGE LOAD ANIMATIONS ═══════════════════════════════════════════════════
-   Elements tagged hero-load-N fade+rise in sequence on first paint.
-   The .page-loaded class is added by MotionLayer after 60 ms.
-   Without it (pre-load) all hero elements are invisible so there's never
-   a static/jumped-in first frame.
+/* ══ PAGE LOAD & FIRST-PAINT VISIBILITY ════════════════════════════════════
+   Hero text, portrait, and CTAs render immediately at opacity: 1 so initial
+   FCP, LCP, and Speed Index are never delayed by JS class toggles.
    ══════════════════════════════════════════════════════════════════════════ */
 .hero-load-1,
 .hero-load-4,
 .hero-load-5 {
-  opacity: 0;
-  transform: translate3d(0, 14px, 0);
-  transition: opacity .36s cubic-bezier(.22, 1, .36, 1), transform .36s cubic-bezier(.22, 1, .36, 1);
+  opacity: 1;
+  transform: none;
 }
 
-/* Hero h1 uses span entrance so outer h1 transform stays dedicated to scroll parallax */
+/* Hero h1 keeps transform clean on outer h1 for scroll parallax */
 .hero-load-2 {
   opacity: 1;
 }
 .hero-load-2 > span {
   display: inline-block;
-  transform: translate3d(0, 14px, 0);
-  transition: transform .45s cubic-bezier(.22, 1, .36, 1);
+  transform: none;
 }
-
-/* Staggered delays */
-.page-loaded .hero-load-1 { opacity: 1; transform: none; transition-delay: 0s;    }
-.page-loaded .hero-load-2 > span { transform: none; transition-delay: .04s; }
-.page-loaded .hero-load-2 > span:last-child { transition-delay: .10s; }
-.page-loaded .hero-load-3 { opacity: 1; transform: none; transition-delay: 0s;    }
-.page-loaded .hero-load-4 { opacity: 1; transform: none; transition-delay: .14s;  }
-.page-loaded .hero-load-5 { opacity: 1; transform: none; transition-delay: .22s;  }
 
 /* ── Hero stage ────────────────────────────────────── */
 html, body {
   overflow-x: clip;
+}
+body {
+  background: transparent;
+}
+.hero-wrapper {
+  width: 100%;
+  position: relative;
+  overflow: visible !important;
 }
 .hero-pin-root {
   width: 100%;
@@ -110,12 +106,8 @@ html, body {
 /* Floating callout badge */
 .hero-callout {
   top: 12%; left: 65%;
-  animation: float-badge 5s ease-in-out infinite;
+  animation: organic-float 6s ease-in-out infinite;
 }
-/* Only animate after page-loaded (avoid flash on load) */
-.hero-load-4 .hero-callout,
-:not(.page-loaded) .hero-callout { animation: none; }
-.page-loaded .hero-callout { animation: float-badge 5s ease-in-out infinite; animation-delay: .35s; }
 
 .hero-intro { font-size: 16px; }
 .hero-left,
@@ -828,10 +820,6 @@ body{min-width:320px}
 .route-fallback{min-height:60vh}
 .button svg,.text-link svg,.nav-contact svg,.currently-link svg,.footer-socials a svg,.scroll-hint svg,.footer-bottom button svg{transition:transform .22s var(--ease-spring)}
 @keyframes dot-pop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
-@media(min-width:801px) and (prefers-reduced-motion:no-preference){
- .hero-load-1,.hero-load-4,.hero-load-5{filter:blur(4px);transition:opacity .38s var(--ease-settle),transform .38s var(--ease-settle),filter .38s var(--ease-settle)}
- .page-loaded .hero-load-1,.page-loaded .hero-load-4,.page-loaded .hero-load-5{filter:blur(0)}
-}
 .pin-spacer{z-index:1!important}
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
  .button:hover svg,.text-link:hover svg,.nav-contact:hover svg,.currently-link:hover svg,.footer-socials a:hover svg{transform:translate3d(3px,-2px,0)}
@@ -850,9 +838,92 @@ body{min-width:320px}
 @media(max-width:560px){
  .dock-wrap{bottom:15px}
  .dock{bottom:auto;padding:7px 5px}
- .footer .footer-bottom{padding-bottom:124px}
+ .footer .footer-bottom{padding-bottom:132px}
  .section-heading h1{font-size:43px;letter-spacing:-2px}
  .project-info h2{font-size:23px}
  .event-heading h2{font-size:16px}
  .globe-skeleton{min-height:360px}
+}
+
+/* Mobile (< 768px): instant 100% visibility, svh safe spacing, zero WebGL/Lenis/cursor bloat */
+.mobile-reveal{opacity:0;transform:translate3d(0,10px,0);transition:opacity .32s var(--ease-settle),transform .34s var(--ease-settle)}
+.mobile-reveal.mobile-visible{opacity:1;transform:none}
+@media(max-width:767px){
+ .webgl-portrait-viewport,.live-cursor{display:none!important}
+ .hero-load-1,.hero-load-2,.hero-load-2>span,.hero-load-3,.hero-load-4,.hero-load-5{
+  opacity:1!important;transform:none!important;filter:none!important;transition:none!important
+ }
+ .portrait-wrap.hero-load-3,.page-loaded .portrait-wrap.hero-load-3{
+  opacity:1!important;transform:translateX(-50%)!important
+ }
+ .hero-pin-root{min-height:100svh}
+ .hero{
+  min-height:100svh;
+  padding-top:max(60px,calc(env(safe-area-inset-top,0px) + 46px))!important;
+  padding-bottom:16px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between
+ }
+ .hero-topline{padding-top:0;margin-bottom:14px;font-size:9px;letter-spacing:.9px}
+ .hero-stage{
+  height:auto;
+  min-height:0;
+  margin-top:0;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  column-gap:28px;
+  row-gap:20px;
+  padding-top:435px;
+  padding-bottom:16px
+ }
+ .hero-stage .hero-title{
+  top:10px;
+  font-size:clamp(54px,16vw,106px);
+  line-height:.88
+ }
+ .hero-stage .portrait-wrap{
+  top:42px;
+  bottom:auto;
+  width:min(76vw,320px);
+  height:auto
+ }
+ .hero-stage .hero-callout{
+  top:clamp(225px,55vw,270px);
+  left:4%;
+  font-size:11px;
+  padding:7px 11px
+ }
+ .hero-stage .hero-intro,.hero-stage .hero-left{
+  position:relative;
+  top:auto;
+  bottom:auto;
+  left:auto;
+  right:auto;
+  width:100%;
+  max-width:none
+ }
+ .hero-stage .hero-intro p{font-size:15px;line-height:1.65}
+ .hero-bottom{margin-top:18px;height:auto;padding-block:16px}
+ .page-content{padding-bottom:132px}
+ .footer .footer-bottom{padding-bottom:132px}
+ .motion-control{bottom:86px;right:12px;font-size:9px;padding:7px 11px}
+}
+@media(max-width:560px){
+ .hero-stage{
+  grid-template-columns:1fr;
+  gap:20px;
+  padding-top:clamp(370px,96vw,425px)
+ }
+ .hero-stage .portrait-wrap{
+  top:40px;
+  width:min(76vw,300px)
+ }
+ .hero-stage .hero-callout{
+  top:clamp(210px,54vw,245px);
+  left:2%;
+  font-size:10.5px
+ }
+ .hero-stage .hero-intro{grid-column:1;grid-row:1}
+ .hero-stage .hero-left{grid-column:1;grid-row:2;gap:12px}
 }

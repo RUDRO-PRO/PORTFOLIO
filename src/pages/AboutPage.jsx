@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, Github, GraduationCap, Instagram, MapPin, Network, UserRound } from 'lucide-react';
 import { profile } from '../data/portfolioConfig';
 import { External, ResumeLink, hasImage } from '../components/SharedUI';
+import { prefetchRoute } from '../routes';
 
 function AboutPortrait() {
   const candidates = [...new Set([profile.aboutPortrait, profile.aboutImage, profile.heroImage].filter(Boolean))];
@@ -137,7 +138,15 @@ export default function AboutPage() {
             <p className="eyebrow about-bento-eyebrow">WHAT I BUILD</p>
             <h3>Useful ideas.<br />Thoughtful systems.</h3>
             <p>Developer communities. Accessible services. AI workspaces. Explore the projects where those interests come together.</p>
-            <Link to="/work" className="text-link">Explore my work <ArrowUpRight size={17} /></Link>
+            <Link
+              to="/work"
+              className="text-link"
+              onMouseEnter={() => prefetchRoute('/work')}
+              onFocus={() => prefetchRoute('/work')}
+              onTouchStart={() => prefetchRoute('/work')}
+            >
+              Explore my work <ArrowUpRight size={17} />
+            </Link>
           </article>
         </div>
       </div>
@@ -146,7 +155,15 @@ export default function AboutPage() {
         <h2>Built with others.<br />Remembered <span className="serif">together.</span></h2>
         <p className="muted">
           Hackathons and community events are part of how I learn.<br />
-          <Link to="/hackathons" className="text-link">Explore the event journal <ArrowUpRight size={17} /></Link>
+          <Link
+            to="/hackathons"
+            className="text-link"
+            onMouseEnter={() => prefetchRoute('/hackathons')}
+            onFocus={() => prefetchRoute('/hackathons')}
+            onTouchStart={() => prefetchRoute('/hackathons')}
+          >
+            Explore the event journal <ArrowUpRight size={17} />
+          </Link>
         </p>
       </div>
     </div>

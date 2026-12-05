@@ -106,7 +106,6 @@ const VERTEX_SHADER = /* glsl */ `
     vLuminance = aLuminance;
     vNormY = aNormY;
 
-    // Exact CSS pixel alignment with the centered portrait <img> inside the full-viewport canvas
     vec3 originPos = vec3(
       aPortraitUV.x * uPortraitSize.x + uPortraitOffset.x,
       aPortraitUV.y * uPortraitSize.y + uPortraitOffset.y,
@@ -165,7 +164,6 @@ const FRAGMENT_SHADER = /* glsl */ `
                         + 0.26 * vLuminance * uProgress;
     vec3 color = clamp(vColor * highlightLift, 0.0, 1.0);
 
-    // Smooth vertical alpha falloff at the lower torso into dark background
     float bottomFade = 1.0 - smoothstep(0.76, 0.96, vNormY);
 
     float alpha = circle * vAlpha * bottomFade * uAlpha;
@@ -180,19 +178,20 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-export default function WebGLPortrait({ heroRef, src, alt, width = 903, height = 1120 }) {
-  const wrapRef = useRef(null);
-  const imgRef = useRef(null);
+/**
+ * Mounts ONLY the full-viewport WebGL canvas and pairs with the existing Hero portrait <img>.
+ * Leaving the <img> outside this lazy component keeps LCP immediate and untouched on route transitions.
+ */
+export default function WebGLPortrait({ heroRef, imgRef, wrapRef, src, width = 780, height = 967 }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const imgEl = imgRef.current;
-    const wrapEl = wrapRef.current;
+    const imgEl = imgRef?.current;
+    const wrapEl = wrapRef?.current;
     const heroEl = heroRef?.current;
     if (!canvas || !imgEl || !wrapEl || !heroEl) return;
 
-    // Ensure crisp solid portrait is 100% opaque at rest (scrollY === 0)
     imgEl.style.opacity = '1';
     canvas.style.opacity = '0';
 
@@ -265,7 +264,6 @@ export default function WebGLPortrait({ heroRef, src, alt, width = 903, height =
       const iw = iRect.width || SW;
       const ih = iRect.height || SH;
 
-      // Exact center-to-center delta between the <img> and the full-viewport <canvas>
       const offsetX = (iRect.left + iw * 0.5) - (cRect.left + cRect.width * 0.5);
       const offsetY = (cRect.top + cRect.height * 0.5) - (iRect.top + ih * 0.5);
 
@@ -282,8 +280,6 @@ export default function WebGLPortrait({ heroRef, src, alt, width = 903, height =
     const syncHandoff = () => {
       const progress = uniforms.uProgress.value;
       const alpha = uniforms.uAlpha.value;
-      // At uProgress === 0: crisp <img> at opacity 1, WebGL canvas at opacity 0.
-      // Smoothly crossfade 0.0 -> 0.06 from crisp <img> to WebGL particles.
       const handoff = smoothstep(0.0, 0.06, progress);
       imgEl.style.opacity = (1 - handoff).toFixed(3);
       canvas.style.opacity = handoff.toFixed(3);
@@ -404,7 +400,6 @@ export default function WebGLPortrait({ heroRef, src, alt, width = 903, height =
       geometry.setAttribute('aLuminance', new Float32BufferAttribute(luminances, 1));
       geometry.setAttribute('aRandom', new Float32BufferAttribute(randoms, 3));
       geometry.setAttribute('aNormY', new Float32BufferAttribute(normYs, 1));
-      // Large bounding sphere prevents frustum culling across the full viewport during scatter
       geometry.boundingSphere = { center: { x: 0, y: 0, z: 0 }, radius: 5000 };
 
       material = new ShaderMaterial({
@@ -422,12 +417,10 @@ export default function WebGLPortrait({ heroRef, src, alt, width = 903, height =
 
       ready = true;
       syncLayout();
-      // Pre-warm WebGL shader & GPU upload silently while canvas opacity === 0
       renderOnce();
       syncHandoff();
 
-      const scrubTimer = setTimeout(() => heroEl.classList.add('gsap-scrub-active'), 550);
-      heroEl.__scrubTimer = scrubTimer;
+      heroEl.classList.add('gsap-scrub-active');
 
       gsapCtx = gsap.context(() => {
         const tl = gsap.timeline({
@@ -443,15 +436,12 @@ export default function WebGLPortrait({ heroRef, src, alt, width = 903, height =
               syncLayout();
             },
             onUpdate: () => {
-              heroEl.classList.add('gsap-scrub-active');
-              // Ensure layout stays exact if scroll began before load transition ended
               if (uniforms.uProgress.value < 0.08) syncLayout();
               wakeRender();
             },
           },
         });
 
-        // Preserved dispersion physics & timing
         tl.to(
           uniforms.uProgress,
           { value: 1.0, ease: 'power1.inOut', duration: 0.85 },
@@ -538,32 +528,15 @@ export default function WebGLPortrait({ heroRef, src, alt, width = 903, height =
       wrapEl.removeEventListener('transitionend', onWrapTransitionEnd);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
-      if (heroEl.__scrubTimer) clearTimeout(heroEl.__scrubTimer);
       heroEl.classList.remove('gsap-scrub-active');
       if (gsapCtx) gsapCtx.revert();
+      imgEl.style.opacity = '1';
       if (points) scene.remove(points);
       if (geometry) geometry.dispose();
       if (material) material.dispose();
       renderer.dispose();
     };
-  }, [heroRef, src, width, height]);
+  }, [heroRef, imgRef, wrapRef, src, width, height]);
 
-  return (
-    <>
-      <div ref={wrapRef} className="portrait-wrap hero-load-3">
-        <img
-          ref={imgRef}
-          className="hero-portrait hero-portrait-fallback"
-          src={src}
-          alt={alt}
-          width={width}
-          height={height}
-          loading="eager"
-          decoding="async"
-          fetchPriority="high"
-        />
-      </div>
-      <canvas ref={canvasRef} className="webgl-portrait-viewport" aria-hidden="true" />
-    </>
-  );
+  return <canvas ref={canvasRef} className="webgl-portrait-viewport" aria-hidden="true" />;
 }

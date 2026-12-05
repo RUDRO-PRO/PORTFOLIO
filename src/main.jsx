@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client';
 import {
   BrowserRouter, Link, NavLink, Route, Routes, useLocation,
 } from 'react-router-dom';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowUpRight, ArrowDown, ArrowUp,
   Github, Linkedin,
@@ -19,18 +18,31 @@ import { MotionLayer } from './Motion';
 import {
   Callout, External, Icon, LeetCodeLink, ResumeLink, SectionHeading, hasImage,
 } from './components/SharedUI';
+import {
+  loadAboutPage, loadWorkPage, loadHackathonsPage,
+  prefetchRoute, prefetchAllRoutesIdle,
+} from './routes';
 
 // Lazy-loaded route pages, WebGL hero portrait, and below-the-fold interactive globe
-const AboutPage = lazy(() => import('./pages/AboutPage'));
-const WorkPage = lazy(() => import('./pages/WorkPage'));
-const HackathonsPage = lazy(() => import('./pages/HackathonsPage'));
+const AboutPage = lazy(loadAboutPage);
+const WorkPage = lazy(loadWorkPage);
+const HackathonsPage = lazy(loadHackathonsPage);
 const RotatingGlobe = lazy(() => import('./components/RotatingGlobe'));
 const WebGLPortrait = lazy(() => import('./components/WebGLPortrait'));
 
+const prefetchProps = path => ({
+  onMouseEnter: () => prefetchRoute(path),
+  onFocus: () => prefetchRoute(path),
+  onTouchStart: () => prefetchRoute(path),
+});
+
 // ─── Scroll Manager + Dynamic Titles ─────────────────────────────────────────
 function ScrollManager() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
   useEffect(() => {
+    // Guard against any modal scroll lock lingering across route transitions
+    document.body.style.overflow = '';
+
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('motion-paused');
     const titles = {
       '/about':      'About — Rudro Chakraborty',
@@ -40,21 +52,37 @@ function ScrollManager() {
     document.title = titles[pathname] || 'Rudro Chakraborty';
 
     if (hash) {
-      requestAnimationFrame(() => {
-        const target = document.getElementById(hash.slice(1));
-        if (!target) return;
-        if (window.__lenis && !reduced) {
-          window.__lenis.scrollTo(target, { offset: -20 });
-        } else {
-          target.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' });
-        }
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          const target = document.getElementById(hash.slice(1));
+          if (!target) return;
+          if (window.__lenis && !reduced) {
+            window.__lenis.scrollTo(target, { offset: -20 });
+          } else {
+            target.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' });
+          }
+          window.__refreshScrollTriggers?.();
+        });
       });
-    } else {
-      if (window.__lenis) window.__lenis.scrollTo(0, { immediate: true });
-      else window.scrollTo({ top: 0, behavior: 'instant' });
-      requestAnimationFrame(() => ScrollTrigger.refresh());
+      return () => {
+        cancelAnimationFrame(raf1);
+        cancelAnimationFrame(raf2);
+      };
     }
-  }, [pathname, hash]);
+
+    if (window.__lenis) window.__lenis.scrollTo(0, { immediate: true, force: true });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => window.__refreshScrollTriggers?.());
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [pathname, hash, key]);
   return null;
 }
 
@@ -80,8 +108,8 @@ function Header() {
           }
         }}
       >
-        <NavLink to="/about">About</NavLink>
-        <NavLink to="/work">Work</NavLink>
+        <NavLink to="/about" {...prefetchProps('/about')}>About</NavLink>
+        <NavLink to="/work" {...prefetchProps('/work')}>Work</NavLink>
         <Link to="/#contact" className="nav-contact">Let's talk <ArrowUpRight size={16} /></Link>
       </nav>
       <button
@@ -109,7 +137,14 @@ function Dock() {
           ['/work', BriefcaseBusiness, 'Work'],
           ['/hackathons', Zap, 'Hackathons'],
         ].map(([path, Item, label]) => (
-          <NavLink end to={path} key={path} className="dock-item" aria-label={label}>
+          <NavLink
+            end
+            to={path}
+            key={path}
+            className="dock-item"
+            aria-label={label}
+            {...prefetchProps(path)}
+          >
             <Item size={19} aria-hidden="true" /><span className="tooltip">{label}</span>
           </NavLink>
         ))}
@@ -138,54 +173,131 @@ function Dock() {
   );
 }
 
-// ─── Hero (Pinned via GSAP ScrollTrigger + Three.js WebGL Shader Portrait) ───
+// ─── Hero (Desktop >= 768px: Deferred Pinned GSAP + WebGL Portrait; Mobile < 768px: Crisp Fast <img>) ───
 function Hero() {
   const heroRef = useRef(null);
+  const heroImgRef = useRef(null);
+  const wrapRef = useRef(null);
+  const [mountWebGL, setMountWebGL] = useState(false);
+
+  useEffect(() => {
+    const mqDesktop = matchMedia('(min-width: 768px)');
+    const mqReduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let idleId = 0;
+    let timerId = 0;
+    let scrollListenersBound = false;
+
+    const activate = () => {
+      if (idleId && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleId);
+      clearTimeout(timerId);
+      idleId = 0;
+      timerId = 0;
+      unbindScroll();
+      if (mqDesktop.matches && !mqReduced.matches) {
+        setMountWebGL(true);
+      }
+    };
+
+    const onEarlyInteract = () => activate();
+    const bindScroll = () => {
+      if (scrollListenersBound) return;
+      scrollListenersBound = true;
+      window.addEventListener('scroll', onEarlyInteract, { passive: true, once: true });
+      window.addEventListener('wheel', onEarlyInteract, { passive: true, once: true });
+      window.addEventListener('touchmove', onEarlyInteract, { passive: true, once: true });
+    };
+    const unbindScroll = () => {
+      if (!scrollListenersBound) return;
+      scrollListenersBound = false;
+      window.removeEventListener('scroll', onEarlyInteract);
+      window.removeEventListener('wheel', onEarlyInteract);
+      window.removeEventListener('touchmove', onEarlyInteract);
+    };
+
+    const sync = () => {
+      if (!mqDesktop.matches || mqReduced.matches) {
+        if (idleId && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleId);
+        clearTimeout(timerId);
+        idleId = 0;
+        timerId = 0;
+        unbindScroll();
+        setMountWebGL(false);
+        return;
+      }
+      if (window.scrollY > 4) {
+        activate();
+        return;
+      }
+      bindScroll();
+      if ('requestIdleCallback' in window) {
+        idleId = window.requestIdleCallback(activate, { timeout: 220 });
+      } else {
+        timerId = window.setTimeout(activate, 150);
+      }
+    };
+
+    sync();
+    mqDesktop.addEventListener('change', sync);
+    mqReduced.addEventListener('change', sync);
+    return () => {
+      if (idleId && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleId);
+      clearTimeout(timerId);
+      unbindScroll();
+      mqDesktop.removeEventListener('change', sync);
+      mqReduced.removeEventListener('change', sync);
+    };
+  }, []);
+
   return (
-    <section className="hero-pin-root" id="home" ref={heroRef}>
-      <div className="hero shell">
-        <div className="hero-topline hero-load-1">
-          <p><span className="status-dot" /> CREATING. LEARNING. REPEATING.</p>
-          <p>BASED IN INDIA <span className="india-mark">IN</span></p>
-        </div>
-
-        <div className="hero-stage">
-          <h1 className="hero-title hero-load-2">
-            <span>FULL-STACK</span>
-            <span>DEVELOPER<span className="title-star">✳</span></span>
-          </h1>
-
-          <Suspense
-            fallback={
-              <div className="portrait-wrap hero-load-3">
-                <img
-                  className="hero-portrait hero-portrait-fallback"
-                  src={profile.heroImage}
-                  alt="Rudro Chakraborty"
-                  width="903"
-                  height="1120"
-                  loading="eager"
-                  decoding="async"
-                  fetchPriority="high"
-                />
-              </div>
-            }
-          >
-            <WebGLPortrait
-              heroRef={heroRef}
-              src={profile.heroImage}
-              alt="Rudro Chakraborty"
-              width={903}
-              height={1120}
-            />
-          </Suspense>
-
-          <Callout className="hero-callout hero-load-4">Hey, this is me <span>✌</span></Callout>
-
-          <div className="hero-left hero-load-5">
-            <span className="small-label">IDEAS INTO INTERFACES.<br />CODE INTO POSSIBILITIES.</span>
-            <Link to="/work" className="button primary">See my work <ArrowUpRight size={18} /></Link>
+    <div className="hero-wrapper" id="home">
+      <section className="hero-pin-root" ref={heroRef}>
+        <div className="hero shell">
+          <div className="hero-topline hero-load-1">
+            <p><span className="status-dot" /> CREATING. LEARNING. REPEATING.</p>
+            <p>BASED IN INDIA <span className="india-mark">IN</span></p>
           </div>
+
+          <div className="hero-stage">
+            <h1 className="hero-title hero-load-2">
+              <span>FULL-STACK</span>
+              <span>DEVELOPER<span className="title-star">✳</span></span>
+            </h1>
+
+            <div className="portrait-wrap hero-load-3" ref={wrapRef}>
+              <img
+                ref={heroImgRef}
+                className="hero-portrait hero-portrait-fallback"
+                src={profile.heroImage}
+                alt="Rudro Chakraborty"
+                width="780"
+                height="967"
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
+              />
+            </div>
+
+            {mountWebGL && (
+              <Suspense fallback={null}>
+                <WebGLPortrait
+                  heroRef={heroRef}
+                  imgRef={heroImgRef}
+                  wrapRef={wrapRef}
+                  src={profile.heroImage}
+                  width={780}
+                  height={967}
+                />
+              </Suspense>
+            )}
+
+            <Callout className="hero-callout hero-load-4">Hey, this is me <span>✌</span></Callout>
+
+            <div className="hero-left hero-load-5">
+              <span className="small-label">IDEAS INTO INTERFACES.<br />CODE INTO POSSIBILITIES.</span>
+              <Link to="/work" className="button primary" {...prefetchProps('/work')}>
+                See my work <ArrowUpRight size={18} />
+              </Link>
+            </div>
 
           <div className="hero-intro hero-load-5">
             <div className="hero-micro">
@@ -210,11 +322,12 @@ function Hero() {
           <a href="#experience" className="scroll-hint">
             <ArrowDown size={14} /> SCROLL TO EXPLORE
           </a>
-          <span className="mono">22.57° N &nbsp; 88.36° E</span>
-          <span>MADE OF CURIOSITY &amp; CODE</span>
+            <span className="mono">22.57° N &nbsp; 88.36° E</span>
+            <span>MADE OF CURIOSITY &amp; CODE</span>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
 
@@ -308,7 +421,7 @@ function Skills() {
         className="skills-toggle"
         onClick={() => {
           setExpanded(!expanded);
-          requestAnimationFrame(() => ScrollTrigger.refresh());
+          requestAnimationFrame(() => window.__refreshScrollTriggers?.());
         }}
         aria-expanded={expanded}
         aria-controls="skills-tree"
@@ -440,6 +553,8 @@ function NotFound() {
 
 // ─── App root ─────────────────────────────────────────────────────────────────
 function App() {
+  useEffect(() => prefetchAllRoutesIdle(), []);
+
   return (
     <BrowserRouter>
       <ScrollManager />

@@ -17,10 +17,10 @@ export const profile = {
   batch:        '2025–2029',
 
   // Images (place in /public/images/)
-  heroImage:    '/images/hero-rudro.png',
-  aboutImage:   '/images/about-rudro.png',
+  heroImage:    '/images/hero-rudro.webp',
+  aboutImage:   '/images/about-rudro.webp',
   // Swap this photo freely; aboutImage and heroImage remain fallback slots.
-  aboutPortrait: '/images/about-portrait.jpg',
+  aboutPortrait: '/images/about-portrait.webp',
   faviconImage: '/favicon.svg?v=photo-1',
 
   // Social links — set to null to hide gracefully
@@ -48,7 +48,7 @@ export const projects = [
     tagline: "Find your people. Build what's next.",
     description: 'A developer network and hackathon team-matching platform with AI-verified GitHub proof of work, a 0–100 Squad Balancer score, community chat, Google OAuth, and a companion Android app.',
     tags: ['Full-stack', 'AI matching', 'Google OAuth'],
-    image: '/images/proj-reconnect.png',
+    image: '/images/proj-reconnect.webp',
     // Place the Reconnect logo at /public/images/logo-reconnect.png for the experience row
     logo: '/images/logo-reconnect.png',
     url: 'https://reconnect-network.vercel.app/',
@@ -66,7 +66,7 @@ export const projects = [
     ],
     stack: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Node.js', 'Express', 'MongoDB (GridFS)', 'IndexedDB', 'Expo React Native'],
     tags: ['Full-stack', 'AI feedback', 'Offline PWA'],
-    image: '/images/proj-hackmate.png',
+    image: '/images/proj-hackmate.webp',
     url: 'https://hackmate-tech.vercel.app',
     githubUrl: 'https://github.com/RUDRO-PRO/HACKMATE',
   },
@@ -100,7 +100,7 @@ export const events = [
     subtitle: '36 hours of building together',
     badge: '36-Hour Hackathon',
     detail: 'A 36-hour hackathon: intense problem-solving, rapid prototyping, and pure collaborative energy.',
-    photos: ['/images/hack-hacknex-1.png', '/images/hack-hacknex-2.png'],
+    photos: ['/images/hack-hacknex-1.webp', '/images/hack-hacknex-2.webp'],
     icon: 'zap',
   },
   {
@@ -109,7 +109,7 @@ export const events = [
     subtitle: 'JIS College of Engineering · Team Khichuri',
     badge: 'Project Lead · First hackathon',
     detail: 'Where it started: my first hackathon, organized by JIS College of Engineering. Building Sanjeevani with Team Khichuri.',
-    photos: ['/images/hack-crazybuild-1.png', '/images/hack-crazybuild-2.png'],
+    photos: ['/images/hack-crazybuild-1.webp', '/images/hack-crazybuild-2.webp'],
     icon: 'zap',
   },
   {
@@ -118,7 +118,7 @@ export const events = [
     subtitle: 'JIS College of Engineering · Team Synapse',
     badge: 'Project Lead',
     detail: 'A health-tech build with Team Synapse at JIS College of Engineering, 27 August 2026.',
-    photos: ['/images/hack-hyperfusion-1.png', '/images/hack-hyperfusion-2.png', '/images/hack-hyperfusion-3.png'],
+    photos: ['/images/hack-hyperfusion-1.webp', '/images/hack-hyperfusion-2.webp', '/images/hack-hyperfusion-3.webp'],
     icon: 'orbit',
   },
   {
@@ -127,7 +127,7 @@ export const events = [
     subtitle: 'IEM · 11 Sector 4',
     badge: 'Hacker Boy',
     detail: 'Learning and building alongside the developer community at IEM.',
-    photos: ['/images/hack-hacktoberfest-1.png', '/images/hack-hacktoberfest-2.png'],
+    photos: ['/images/hack-hacktoberfest-1.webp', '/images/hack-hacktoberfest-2.webp'],
     icon: 'code',
   },
   {
@@ -136,7 +136,7 @@ export const events = [
     subtitle: 'JIS College of Engineering',
     badge: 'Tech event',
     detail: 'Exploring AI with the campus tech community at JIS College of Engineering.',
-    photos: ['/images/hack-buildwithai-1.png'],
+    photos: ['/images/hack-buildwithai-1.webp'],
     icon: 'sparkles',
   },
 ];

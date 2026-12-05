@@ -75,13 +75,13 @@ export function MotionLayer() {
       }
     }), { threshold: 0.12, rootMargin: '0px 0px -24px 0px' });
 
-    const selector = '.section-heading,.timeline-row,.project-card,.event-card,.skill-group,.about-bento article';
+    const selector = '.section-heading,.timeline-row,.project-card,.event-card,.skill-group,.about-bento article,.tree-root,.footer-copy';
     const seen = new WeakSet();
     const observeNew = () => document.querySelectorAll(selector).forEach(el => {
       if (seen.has(el)) return;
       seen.add(el);
       const siblings = [...el.parentElement.children].filter(node => node.matches(selector));
-      el.style.setProperty('--reveal-delay', `${Math.min(siblings.indexOf(el) * 45, 135)}ms`);
+      el.style.setProperty('--reveal-delay', `${Math.min(siblings.indexOf(el) * 55, 165)}ms`);
       el.classList.add('reveal');
       observer.observe(el);
     });
@@ -92,6 +92,23 @@ export function MotionLayer() {
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const touch = matchMedia('(hover: none), (pointer: coarse)');
+
+    // Opposing scroll parallax on hero typography behind the dispersing portrait
+    let parallaxFrame = null;
+    const updateParallax = () => {
+      parallaxFrame = null;
+      if (pathname !== '/' || paused || reduced.matches) {
+        document.documentElement.style.setProperty('--hero-parallax', '0px');
+        return;
+      }
+      const offset = Math.max(0, Math.min(68, window.scrollY * 0.13));
+      document.documentElement.style.setProperty('--hero-parallax', `${offset.toFixed(1)}px`);
+    };
+    const onScrollParallax = () => {
+      if (parallaxFrame === null) parallaxFrame = requestAnimationFrame(updateParallax);
+    };
+    updateParallax();
+    window.addEventListener('scroll', onScrollParallax, { passive: true });
     let frame, x = 0, y = 0, tx = 0, ty = 0, visible = false, lastTick = 0;
 
     const hide = () => {
@@ -154,6 +171,8 @@ export function MotionLayer() {
       observer.disconnect();
       changes?.disconnect();
       cancelAnimationFrame(frame);
+      if (parallaxFrame !== null) cancelAnimationFrame(parallaxFrame);
+      window.removeEventListener('scroll', onScrollParallax);
       reduced.removeEventListener('change', restart);
       touch.removeEventListener('change', restart);
       window.removeEventListener('pointermove', move);

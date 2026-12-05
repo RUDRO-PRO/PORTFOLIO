@@ -87,9 +87,17 @@ export default function AboutPage() {
           <article className="about-bento-card about-currently-card">
             <p className="eyebrow about-bento-eyebrow">CURRENTLY</p>
             <div className="currently-row">
-              <div className="currently-icon-wrap">
-                {hasImage('/images/logo-reconnect.png') ? (
-                  <img src="/images/logo-reconnect.png" alt="Reconnect logo" className="currently-logo" loading="lazy" decoding="async" />
+              <div className="currently-icon-wrap is-light">
+                {hasImage('/logos/reconnect.webp') ? (
+                  <img
+                    src="/logos/reconnect.webp"
+                    alt="RECONNECT logo"
+                    className="currently-logo"
+                    width="44"
+                    height="44"
+                    loading="lazy"
+                    decoding="async"
+                  />
                 ) : (
                   <span className="currently-icon-fallback"><Network size={22} /></span>
                 )}
@@ -103,8 +111,20 @@ export default function AboutPage() {
               </External>
             </div>
             <div className="currently-row currently-row-secondary">
-              <div className="currently-icon-wrap">
-                <span className="currently-icon-fallback"><GraduationCap size={20} /></span>
+              <div className="currently-icon-wrap is-light">
+                {hasImage('/logos/jis.webp') ? (
+                  <img
+                    src="/logos/jis.webp"
+                    alt="JIS College of Engineering logo"
+                    className="currently-logo"
+                    width="44"
+                    height="44"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <span className="currently-icon-fallback"><GraduationCap size={20} /></span>
+                )}
               </div>
               <div className="currently-info">
                 <strong>CS Student</strong>

@@ -131,7 +131,20 @@ export default function HackathonsPage() {
           {events.map(event => (
             <article className="event-card" key={event.id}>
               <div className="event-heading">
-                <span className="event-icon"><Icon name={event.icon} size={23} /></span>
+                <span className={`event-icon ${event.logo ? `event-icon-logo is-${event.logoTheme || 'dark'}` : ''}`}>
+                  {event.logo && hasImage(event.logo) ? (
+                    <img
+                      src={event.logo}
+                      alt={`${event.title} logo`}
+                      width="40"
+                      height="40"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <Icon name={event.icon} size={23} />
+                  )}
+                </span>
                 <div>
                   <h2>{event.title}</h2>
                   <p>{event.subtitle}</p>

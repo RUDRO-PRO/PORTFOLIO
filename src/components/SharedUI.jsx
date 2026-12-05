@@ -13,7 +13,10 @@ const icons = {
 };
 
 const localImages = new Set(
-  Object.keys(import.meta.glob('/public/images/*')).map(p => p.replace('/public', ''))
+  [
+    ...Object.keys(import.meta.glob('/public/images/*')),
+    ...Object.keys(import.meta.glob('/public/logos/*')),
+  ].map(p => p.replace('/public', ''))
 );
 
 const pdfExists = Object.keys(import.meta.glob('/public/*.pdf')).some(

@@ -15,6 +15,7 @@ import { profile, skills, roles } from './data/portfolioConfig';
 import './styles.css';
 import './upgrade.css';
 import { MotionLayer } from './Motion';
+import ParticlePortrait from './components/ParticlePortrait';
 import {
   Callout, External, Icon, LeetCodeLink, ResumeLink, SectionHeading, hasImage,
 } from './components/SharedUI';
@@ -145,18 +146,12 @@ function Hero() {
           <span>DEVELOPER<span className="title-star">✳</span></span>
         </h1>
 
-        <div className="portrait-wrap hero-load-3">
-          <img
-            className="hero-portrait"
-            src={profile.heroImage}
-            alt="Rudro Chakraborty"
-            width="903"
-            height="1120"
-            loading="eager"
-            decoding="async"
-            fetchPriority="high"
-          />
-        </div>
+        <ParticlePortrait
+          src={profile.heroImage}
+          alt="Rudro Chakraborty"
+          width={903}
+          height={1120}
+        />
 
         <Callout className="hero-callout hero-load-4">Hey, this is me <span>✌</span></Callout>
 
@@ -200,12 +195,12 @@ function RoleIcon({ role }) {
   const [logoFailed, setLogoFailed] = useState(!hasImage(role.logo));
   if (!logoFailed && role.logo) {
     return (
-      <div className="role-icon role-icon-logo">
+      <div className={`role-icon role-icon-logo is-${role.logoTheme || 'light'}`}>
         <img
           src={role.logo}
           alt={`${role.context} logo`}
-          width="49"
-          height="49"
+          width="44"
+          height="44"
           loading="lazy"
           decoding="async"
           onError={() => setLogoFailed(true)}
@@ -237,6 +232,16 @@ function Experience() {
               </h3>
               <p>{role.context}</p>
               <p className="role-description">{role.description}</p>
+              {role.miniLogos && (
+                <div className="role-mini-logos" aria-label="Featured hackathons">
+                  {role.miniLogos.map(item => (
+                    <span className="role-mini-chip" key={item.alt} title={item.alt}>
+                      <img src={item.src} alt={item.alt} width="20" height="20" loading="lazy" decoding="async" />
+                      <small>{item.alt}</small>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
             <span className="role-period">{role.period}</span>
           </article>

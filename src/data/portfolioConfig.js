@@ -4,40 +4,40 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const profile = {
-  name:         'Rudro Chakraborty',
-  handle:       'RUDRO-PRO',
-  role:         'Full-Stack Developer, AI Engineer & Embedded Systems Builder',
-  location:     'West Bengal, India',
-  city:         'Barasat / Kalyani / Kolkata',
+  name: 'Rudro Chakraborty',
+  handle: 'RUDRO-PRO',
+  role: 'Full-Stack Developer, AI Engineer & Embedded Systems Builder',
+  location: 'West Bengal, India',
+  city: 'Barasat / Kalyani / Kolkata',
 
   // Education
-  education:    '2nd-Year B.Tech in Computer Science & Engineering',
-  college:      'JIS College of Engineering',
-  university:   'MAKAUT',
-  batch:        '2025–2029',
+  education: '2nd-Year B.Tech in Computer Science & Engineering',
+  college: 'JIS College of Engineering',
+  university: 'MAKAUT',
+  batch: '2025–2029',
 
   // Images (place in /public/images/)
-  heroImage:    '/images/hero-rudro.webp',
-  aboutImage:   '/images/about-rudro.webp',
+  heroImage: '/images/hero-rudro.webp',
+  aboutImage: '/images/about-rudro.webp',
   // Swap this photo freely; aboutImage and heroImage remain fallback slots.
   aboutPortrait: '/images/about-portrait.webp',
   faviconImage: '/favicon.svg?v=photo-1',
 
   // Social links — set to null to hide gracefully
-  github:       'https://github.com/RUDRO-PRO/',
-  linkedin:     'https://www.linkedin.com/in/rudro-chakraborty',
-  instagram:    'https://www.instagram.com/_x_rudro_/',
-  x:            null,
-  email:        null,
+  github: 'https://github.com/RUDRO-PRO/',
+  linkedin: 'https://www.linkedin.com/in/rudro-chakraborty',
+  instagram: 'https://www.instagram.com/_x_rudro_/',
+  x: null,
+  email: null,
 
   // LeetCode
-  leetcodeUrl:    'https://leetcode.com/u/RUDROO/',
+  leetcodeUrl: 'https://leetcode.com/u/RUDROO/',
   leetcodeHandle: 'RUDROO',
-  leetcodeStats:  '',
+  leetcodeStats: '',
 
   // CV/Resume — place Rudro_resume.pdf in /public/ or link a hosted URL
-  cvUrl:        '/Rudro_resume.pdf',
-  get resume()  { return this.cvUrl; },
+  cvUrl: '/Rudro_resume.pdf',
+  get resume() { return this.cvUrl; },
 };
 
 // ─── Projects ────────────────────────────────────────────────────────────────
@@ -50,7 +50,7 @@ export const projects = [
     tags: ['Full-stack', 'AI matching', 'Google OAuth'],
     image: '/images/proj-reconnect.webp',
     // Place the Reconnect logo at /public/images/logo-reconnect.png for the experience row
-    logo: '/images/logo-reconnect.png',
+    logo: '/logos/reconnect.webp',
     url: 'https://reconnect-network.vercel.app/',
     githubUrl: '',
   },
@@ -97,19 +97,23 @@ export const events = [
   {
     id: 'hacknex',
     title: 'HackNex Season 2',
-    subtitle: '36 hours of building together',
+    subtitle: '36 hours of building together · Team Khichuri',
     badge: '36-Hour Hackathon',
-    detail: 'A 36-hour hackathon: intense problem-solving, rapid prototyping, and pure collaborative energy.',
+    detail: 'A 36-hour hackathon with Team Khichuri: intense problem-solving, rapid prototyping, and pure collaborative energy.',
     photos: ['/images/hack-hacknex-1.webp', '/images/hack-hacknex-2.webp'],
+    logo: '/logos/hacknex.webp',
+    logoTheme: 'dark',
     icon: 'zap',
   },
   {
     id: 'crazybuild',
     title: 'Crazy Build',
-    subtitle: 'JIS College of Engineering · Team Khichuri',
+    subtitle: 'JIS College of Engineering · Team Codex',
     badge: 'Project Lead · First hackathon',
-    detail: 'Where it started: my first hackathon, organized by JIS College of Engineering. Building Sanjeevani with Team Khichuri.',
+    detail: 'Where it started: my first hackathon, organized by JIS College of Engineering — building with Team Codex.',
     photos: ['/images/hack-crazybuild-1.webp', '/images/hack-crazybuild-2.webp'],
+    logo: '/logos/crazybuild.webp',
+    logoTheme: 'light',
     icon: 'zap',
   },
   {
@@ -119,6 +123,8 @@ export const events = [
     badge: 'Project Lead',
     detail: 'A health-tech build with Team Synapse at JIS College of Engineering, 27 August 2026.',
     photos: ['/images/hack-hyperfusion-1.webp', '/images/hack-hyperfusion-2.webp', '/images/hack-hyperfusion-3.webp'],
+    logo: '/logos/hyperfusion.webp',
+    logoTheme: 'dark',
     icon: 'orbit',
   },
   {
@@ -128,15 +134,19 @@ export const events = [
     badge: 'Hacker Boy',
     detail: 'Learning and building alongside the developer community at IEM.',
     photos: ['/images/hack-hacktoberfest-1.webp', '/images/hack-hacktoberfest-2.webp'],
+    logo: '/logos/akihacks.webp',
+    logoTheme: 'light',
     icon: 'code',
   },
   {
     id: 'buildwithai',
     title: 'Build with AI',
-    subtitle: 'JIS College of Engineering',
+    subtitle: 'JIS College of Engineering · Team Khichuri',
     badge: 'Tech event',
-    detail: 'Exploring AI with the campus tech community at JIS College of Engineering.',
+    detail: 'Exploring AI and building with Team Khichuri at the JIS College of Engineering campus tech community.',
     photos: ['/images/hack-buildwithai-1.webp'],
+    logo: '/logos/jis.webp',
+    logoTheme: 'light',
     icon: 'sparkles',
   },
 ];
@@ -164,24 +174,65 @@ export const skills = [
 // ─── Experience / Build Roles ─────────────────────────────────────────────────
 // Exact order as specified: Reconnect → Full-stack dev → Hackathon lead → CS student
 export const roles = [
-  { title: 'RECONNECT', context: 'Reconnect Network · Developer', logo: '/images/logo-reconnect.png', period: 'Currently', description: 'Main developer of Reconnect — designing and building a full-stack platform.', icon: 'code', badge: 'Developer' },
-  { title: 'Full-stack & AI developer', context: 'Independent projects', period: 'Currently', description: 'Building full-stack web applications and AI integrations.', icon: 'code', badge: 'Builder' },
-  { title: 'Hackathon project lead', context: '5+ hackathon builds', period: 'Hackathons & events', description: 'Leading projects from an idea to a working build, collaborating with teams under real deadlines.', icon: 'zap', badge: 'Project Lead' },
-  { title: 'Computer science student', context: 'JIS College of Engineering · MAKAUT', period: '2025 — 2029', description: '2nd-year B.Tech in CSE. Exploring algorithms, software systems, and embedded hardware.', icon: 'graduation', badge: 'Learning' },
+  {
+    title: 'RECONNECT',
+    context: 'Reconnect Network · Developer',
+    logo: '/logos/reconnect.webp',
+    logoTheme: 'light',
+    period: 'Currently',
+    description: 'Main developer of Reconnect — designing and building a full-stack platform.',
+    icon: 'code',
+    badge: 'Developer',
+  },
+  {
+    title: 'Full-stack & AI developer',
+    context: 'Independent projects',
+    logo: null,
+    period: 'Currently',
+    description: 'Building full-stack web applications and AI integrations.',
+    icon: 'code',
+    badge: 'Builder',
+  },
+  {
+    title: 'Hackathon project lead',
+    context: '5+ hackathon builds · Khichuri · Codex · Synapse',
+    logo: '/logos/hyperfusion.webp',
+    logoTheme: 'dark',
+    miniLogos: [
+      { src: '/logos/hacknex.webp', alt: 'HackNex Season 2' },
+      { src: '/logos/crazybuild.webp', alt: 'Crazy Build' },
+      { src: '/logos/hyperfusion.webp', alt: 'HyperFusion 2K26' },
+      { src: '/logos/akihacks.webp', alt: 'AKI HACKS' },
+    ],
+    period: 'Hackathons & events',
+    description: 'Leading projects from an idea to a working build, collaborating with teams under real deadlines.',
+    icon: 'zap',
+    badge: 'Project Lead',
+  },
+  {
+    title: 'Computer science student',
+    context: 'JIS College of Engineering · MAKAUT',
+    logo: '/logos/jis.webp',
+    logoTheme: 'light',
+    period: '2025 — 2029',
+    description: '2nd-year B.Tech in CSE. Exploring algorithms, software systems, and embedded hardware.',
+    icon: 'graduation',
+    badge: 'Learning',
+  },
 ];
 
 // ─── Cursor badge text by section ────────────────────────────────────────────
 export const cursorLabels = {
-  default:     'Hey, this is me',
-  hero:        'Hey, this is me',
-  about:       'A bit about me',
-  experience:  'These are my experiences',
-  hackathons:  'Outside the editor',
-  skills:      'What I build with',
-  work:        'This is my work',
-  contact:     'Say hello',
-  project:     'This is my work',
-  event:       'Outside the editor',
+  default: 'Hey, this is me',
+  hero: 'Hey, this is me',
+  about: 'A bit about me',
+  experience: 'These are my experiences',
+  hackathons: 'Outside the editor',
+  skills: 'What I build with',
+  work: 'This is my work',
+  contact: 'Say hello',
+  project: 'This is my work',
+  event: 'Outside the editor',
 };
 
 export const portfolioConfig = { profile, projects, events, skills, roles, cursorLabels };

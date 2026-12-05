@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
 import { cursorLabels } from './data/portfolioConfig';
+
+gsap.registerPlugin(ScrollTrigger);
 
 // ─── Section → cursor label map ───────────────────────────────────────────────
 const SECTION_LABELS = {
@@ -43,7 +48,7 @@ function useActiveSection() {
   return active;
 }
 
-// Text-only pointer follower. Native system cursor is unchanged.
+// Global Lenis smooth scroll + GSAP ScrollTrigger sync + cursor follower + section reveals
 export function MotionLayer() {
   const pill = useRef(null);
   const { pathname } = useLocation();
@@ -63,52 +68,124 @@ export function MotionLayer() {
     }
   }, [activeSection]);
 
+  // ── Lenis Smooth Scroll + GSAP Ticker Sync (app root) ─────────────────────
+  useEffect(() => {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    if (paused || reduced.matches) {
+      window.__lenis = null;
+      return;
+    }
+
+    const lenis = new Lenis({
+      lerp: 0.08,
+      smoothWheel: true,
+    });
+    window.__lenis = lenis;
+
+    lenis.on('scroll', ScrollTrigger.update);
+    const onTick = time => lenis.raf(time * 1000);
+    gsap.ticker.add(onTick);
+    gsap.ticker.lagSmoothing(0);
+
+    // Smoothly intercept same-page #hash clicks with Lenis
+    const onAnchorClick = e => {
+      const link = e.target.closest('a[href^="#"]');
+      if (!link) return;
+      const id = link.getAttribute('href').slice(1);
+      const target = id ? document.getElementById(id) : null;
+      if (target) {
+        e.preventDefault();
+        lenis.scrollTo(target, { offset: -20 });
+      }
+    };
+    document.addEventListener('click', onAnchorClick);
+
+    return () => {
+      document.removeEventListener('click', onAnchorClick);
+      gsap.ticker.remove(onTick);
+      lenis.destroy();
+      if (window.__lenis === lenis) window.__lenis = null;
+    };
+  }, [paused]);
+
+  // ── GSAP ScrollTrigger Staggered Reveals + Cursor Follower ────────────────
   useEffect(() => {
     document.documentElement.classList.add('page-loaded');
     document.documentElement.classList.toggle('home-route', pathname === '/');
     document.documentElement.classList.toggle('motion-paused', paused);
 
-    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('revealed');
-        observer.unobserve(entry.target);
-      }
-    }), { threshold: 0.12, rootMargin: '0px 0px -24px 0px' });
-
-    const selector = '.section-heading,.timeline-row,.project-card,.event-card,.skill-group,.about-bento article,.tree-root,.footer-copy';
-    const seen = new WeakSet();
-    const observeNew = () => document.querySelectorAll(selector).forEach(el => {
-      if (seen.has(el)) return;
-      seen.add(el);
-      const siblings = [...el.parentElement.children].filter(node => node.matches(selector));
-      el.style.setProperty('--reveal-delay', `${Math.min(siblings.indexOf(el) * 55, 165)}ms`);
-      el.classList.add('reveal');
-      observer.observe(el);
-    });
-    observeNew();
-    const mainEl = document.querySelector('main');
-    const changes = mainEl ? new MutationObserver(observeNew) : null;
-    changes?.observe(mainEl, { childList: true, subtree: true });
-
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const touch = matchMedia('(hover: none), (pointer: coarse)');
+    const animated = new WeakSet();
+    const gsapCtx = gsap.context(() => {});
 
-    // Opposing scroll parallax on hero typography behind the dispersing portrait
-    let parallaxFrame = null;
-    const updateParallax = () => {
-      parallaxFrame = null;
-      if (pathname !== '/' || paused || reduced.matches) {
-        document.documentElement.style.setProperty('--hero-parallax', '0px');
+    const cardSelector = '.timeline-row,.skill-group,.project-card,.event-card,.about-bento article';
+    const headerSelector = '.section-heading,.tree-root,.footer-copy';
+
+    const bindReveals = () => {
+      const staticMode = paused || reduced.matches;
+      const targets = [
+        ...document.querySelectorAll(cardSelector),
+        ...document.querySelectorAll(headerSelector),
+      ].filter(el => !animated.has(el));
+
+      if (!targets.length) return;
+      targets.forEach(el => animated.add(el));
+
+      if (staticMode) {
+        gsap.set(targets, { opacity: 1, y: 0, scale: 1 });
         return;
       }
-      const offset = Math.max(0, Math.min(68, window.scrollY * 0.13));
-      document.documentElement.style.setProperty('--hero-parallax', `${offset.toFixed(1)}px`);
+
+      const cards = targets.filter(el => el.matches(cardSelector));
+      const headers = targets.filter(el => el.matches(headerSelector));
+
+      gsapCtx.add(() => {
+        if (cards.length) {
+          gsap.set(cards, { opacity: 0, y: 24, scale: 0.985 });
+          ScrollTrigger.batch(cards, {
+            start: 'top 88%',
+            once: true,
+            onEnter: batch =>
+              gsap.to(batch, {
+                opacity: 1,
+                y: 0,
+                scale: 1,
+                duration: 0.55,
+                ease: 'power3.out',
+                stagger: 0.08,
+                clearProps: 'transform,opacity',
+              }),
+          });
+        }
+
+        if (headers.length) {
+          gsap.set(headers, { opacity: 0, y: 20 });
+          ScrollTrigger.batch(headers, {
+            start: 'top 90%',
+            once: true,
+            onEnter: batch =>
+              gsap.to(batch, {
+                opacity: 1,
+                y: 0,
+                duration: 0.5,
+                ease: 'power3.out',
+                stagger: 0.06,
+                clearProps: 'transform,opacity',
+              }),
+          });
+        }
+      });
+
+      ScrollTrigger.refresh();
     };
-    const onScrollParallax = () => {
-      if (parallaxFrame === null) parallaxFrame = requestAnimationFrame(updateParallax);
-    };
-    updateParallax();
-    window.addEventListener('scroll', onScrollParallax, { passive: true });
+
+    bindReveals();
+    const mainEl = document.querySelector('main');
+    const changes = mainEl ? new MutationObserver(() => bindReveals()) : null;
+    changes?.observe(mainEl, { childList: true, subtree: true });
+
+    // Cursor follower pill
     let frame, x = 0, y = 0, tx = 0, ty = 0, visible = false, lastTick = 0;
 
     const hide = () => {
@@ -124,7 +201,13 @@ export function MotionLayer() {
       if (!allowed() || e.pointerType === 'touch' || !pill.current) return;
       const nextLabel =
         getSectionLabel(e.target) ||
-        (pathname === '/about' ? cursorLabels.about : pathname === '/work' ? cursorLabels.work : SECTION_LABELS[active.current]) ||
+        (pathname === '/about'
+          ? cursorLabels.about
+          : pathname === '/work'
+            ? cursorLabels.work
+            : pathname === '/hackathons'
+              ? cursorLabels.hackathons
+              : SECTION_LABELS[active.current]) ||
         cursorLabels.default;
 
       if (nextLabel !== lastText.current) {
@@ -168,11 +251,9 @@ export function MotionLayer() {
     window.addEventListener('blur', hide);
 
     return () => {
-      observer.disconnect();
       changes?.disconnect();
+      gsapCtx.revert();
       cancelAnimationFrame(frame);
-      if (parallaxFrame !== null) cancelAnimationFrame(parallaxFrame);
-      window.removeEventListener('scroll', onScrollParallax);
       reduced.removeEventListener('change', restart);
       touch.removeEventListener('change', restart);
       window.removeEventListener('pointermove', move);

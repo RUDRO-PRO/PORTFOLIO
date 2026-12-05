@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import {
   BrowserRouter, Link, NavLink, Route, Routes, useLocation,
 } from 'react-router-dom';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowUpRight, ArrowDown, ArrowUp,
   Github, Linkedin,
@@ -15,16 +16,16 @@ import { profile, skills, roles } from './data/portfolioConfig';
 import './styles.css';
 import './upgrade.css';
 import { MotionLayer } from './Motion';
-import ParticlePortrait from './components/ParticlePortrait';
 import {
   Callout, External, Icon, LeetCodeLink, ResumeLink, SectionHeading, hasImage,
 } from './components/SharedUI';
 
-// Lazy-loaded route pages and below-the-fold interactive globe
+// Lazy-loaded route pages, WebGL hero portrait, and below-the-fold interactive globe
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const WorkPage = lazy(() => import('./pages/WorkPage'));
 const HackathonsPage = lazy(() => import('./pages/HackathonsPage'));
 const RotatingGlobe = lazy(() => import('./components/RotatingGlobe'));
+const WebGLPortrait = lazy(() => import('./components/WebGLPortrait'));
 
 // ─── Scroll Manager + Dynamic Titles ─────────────────────────────────────────
 function ScrollManager() {
@@ -39,13 +40,19 @@ function ScrollManager() {
     document.title = titles[pathname] || 'Rudro Chakraborty';
 
     if (hash) {
-      requestAnimationFrame(() =>
-        document.getElementById(hash.slice(1))?.scrollIntoView({
-          behavior: reduced ? 'instant' : 'smooth',
-        })
-      );
+      requestAnimationFrame(() => {
+        const target = document.getElementById(hash.slice(1));
+        if (!target) return;
+        if (window.__lenis && !reduced) {
+          window.__lenis.scrollTo(target, { offset: -20 });
+        } else {
+          target.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' });
+        }
+      });
     } else {
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      if (window.__lenis) window.__lenis.scrollTo(0, { immediate: true });
+      else window.scrollTo({ top: 0, behavior: 'instant' });
+      requestAnimationFrame(() => ScrollTrigger.refresh());
     }
   }, [pathname, hash]);
   return null;
@@ -131,60 +138,81 @@ function Dock() {
   );
 }
 
-// ─── Hero ─────────────────────────────────────────────────────────────────────
+// ─── Hero (Pinned via GSAP ScrollTrigger + Three.js WebGL Shader Portrait) ───
 function Hero() {
+  const heroRef = useRef(null);
   return (
-    <section className="hero shell" id="home">
-      <div className="hero-topline hero-load-1">
-        <p><span className="status-dot" /> CREATING. LEARNING. REPEATING.</p>
-        <p>BASED IN INDIA <span className="india-mark">IN</span></p>
-      </div>
-
-      <div className="hero-stage">
-        <h1 className="hero-title hero-load-2">
-          <span>FULL-STACK</span>
-          <span>DEVELOPER<span className="title-star">✳</span></span>
-        </h1>
-
-        <ParticlePortrait
-          src={profile.heroImage}
-          alt="Rudro Chakraborty"
-          width={903}
-          height={1120}
-        />
-
-        <Callout className="hero-callout hero-load-4">Hey, this is me <span>✌</span></Callout>
-
-        <div className="hero-left hero-load-5">
-          <span className="small-label">IDEAS INTO INTERFACES.<br />CODE INTO POSSIBILITIES.</span>
-          <Link to="/work" className="button primary">See my work <ArrowUpRight size={18} /></Link>
+    <section className="hero-pin-root" id="home" ref={heroRef}>
+      <div className="hero shell">
+        <div className="hero-topline hero-load-1">
+          <p><span className="status-dot" /> CREATING. LEARNING. REPEATING.</p>
+          <p>BASED IN INDIA <span className="india-mark">IN</span></p>
         </div>
 
-        <div className="hero-intro hero-load-5">
-          <div className="hero-micro">
-            <span className="little-orbit"><Orbit size={24} /></span>
-            <span>A LITTLE CURIOSITY.<br />A LOT OF BUILDING.</span>
+        <div className="hero-stage">
+          <h1 className="hero-title hero-load-2">
+            <span>FULL-STACK</span>
+            <span>DEVELOPER<span className="title-star">✳</span></span>
+          </h1>
+
+          <Suspense
+            fallback={
+              <div className="portrait-wrap hero-load-3">
+                <img
+                  className="hero-portrait hero-portrait-fallback"
+                  src={profile.heroImage}
+                  alt="Rudro Chakraborty"
+                  width="903"
+                  height="1120"
+                  loading="eager"
+                  decoding="async"
+                  fetchPriority="high"
+                />
+              </div>
+            }
+          >
+            <WebGLPortrait
+              heroRef={heroRef}
+              src={profile.heroImage}
+              alt="Rudro Chakraborty"
+              width={903}
+              height={1120}
+            />
+          </Suspense>
+
+          <Callout className="hero-callout hero-load-4">Hey, this is me <span>✌</span></Callout>
+
+          <div className="hero-left hero-load-5">
+            <span className="small-label">IDEAS INTO INTERFACES.<br />CODE INTO POSSIBILITIES.</span>
+            <Link to="/work" className="button primary">See my work <ArrowUpRight size={18} /></Link>
           </div>
-          <p>
-            I'm <strong>Rudro Chakraborty.</strong><br />
-            I build for the web, experiment with AI, and bring ideas to life.
-          </p>
-          <div className="hero-role-tags">
-            <span className="hero-role-tag">Full-Stack</span>
-            <span className="hero-role-tag accent">Project / Team Lead</span>
-          </div>
-          <div className="hero-role">
-            <span /> FULL-STACK · AI · EMBEDDED
+
+          <div className="hero-intro hero-load-5">
+            <div className="hero-micro">
+              <span className="little-orbit"><Orbit size={24} /></span>
+              <span>A LITTLE CURIOSITY.<br />A LOT OF BUILDING.</span>
+            </div>
+            <p>
+              I'm <strong>Rudro Chakraborty.</strong><br />
+              I build for the web, experiment with AI, and bring ideas to life.
+            </p>
+            <div className="hero-role-tags">
+              <span className="hero-role-tag">Full-Stack</span>
+              <span className="hero-role-tag accent">Project / Team Lead</span>
+            </div>
+            <div className="hero-role">
+              <span /> FULL-STACK · AI · EMBEDDED
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="hero-bottom hero-load-5">
-        <a href="#experience" className="scroll-hint">
-          <ArrowDown size={14} /> SCROLL TO EXPLORE
-        </a>
-        <span className="mono">22.57° N &nbsp; 88.36° E</span>
-        <span>MADE OF CURIOSITY &amp; CODE</span>
+        <div className="hero-bottom hero-load-5">
+          <a href="#experience" className="scroll-hint">
+            <ArrowDown size={14} /> SCROLL TO EXPLORE
+          </a>
+          <span className="mono">22.57° N &nbsp; 88.36° E</span>
+          <span>MADE OF CURIOSITY &amp; CODE</span>
+        </div>
       </div>
     </section>
   );
@@ -278,7 +306,10 @@ function Skills() {
       <button
         type="button"
         className="skills-toggle"
-        onClick={() => setExpanded(!expanded)}
+        onClick={() => {
+          setExpanded(!expanded);
+          requestAnimationFrame(() => ScrollTrigger.refresh());
+        }}
         aria-expanded={expanded}
         aria-controls="skills-tree"
       >
@@ -366,12 +397,17 @@ function Footer() {
           <span className="footer-location"><MapPin size={13} /> KOLKATA · WEST BENGAL, INDIA</span>
           <button
             type="button"
-            onClick={() =>
-              window.scrollTo({
-                top: 0,
-                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-              })
-            }
+            onClick={() => {
+              const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+              if (window.__lenis && !reduced) {
+                window.__lenis.scrollTo(0);
+              } else {
+                window.scrollTo({
+                  top: 0,
+                  behavior: reduced ? 'instant' : 'smooth',
+                });
+              }
+            }}
           >
             BACK TO TOP <ArrowUp size={14} />
           </button>

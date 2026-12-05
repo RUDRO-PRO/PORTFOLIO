@@ -38,19 +38,30 @@
 .page-loaded .hero-load-5 { opacity: 1; transform: none; transition-delay: .22s;  }
 
 /* ── Hero stage ────────────────────────────────────── */
-.hero { padding-top: 40px; }
+html, body {
+  overflow-x: clip;
+}
+.hero-pin-root {
+  width: 100%;
+  position: relative;
+  overflow: visible !important;
+}
+.hero {
+  padding-top: 40px;
+  overflow: visible !important;
+}
 .hero-stage {
   min-height: 640px;
   height: calc(100svh - 140px);
   max-height: 900px;
+  overflow: visible !important;
 }
 .hero-title {
   font-size: clamp(120px, 16.8vw, 235px);
   top: 12%;
   letter-spacing: -.035em;
   z-index: 1;
-  transform: translate3d(0, var(--hero-parallax, 0px), 0);
-  will-change: transform;
+  will-change: transform, opacity;
 }
 
 /* Portrait sits strictly IN FRONT of hero-title (z-index: 2 > 1); UI badges sit at z-index: 3 */
@@ -59,7 +70,7 @@
   width: min(51vw, 610px);
   transform: translateX(-50%);
   transition: transform .5s ease-out;
-  overflow: visible;
+  overflow: visible !important;
   opacity: 1;
   z-index: 2;
 }
@@ -70,24 +81,26 @@
   height: auto;
   object-fit: contain;
   object-position: center top;
+  opacity: 1;
   -webkit-mask-image: linear-gradient(to bottom, black 80%, rgba(0, 0, 0, 0.55) 91%, transparent 100%);
   mask-image: linear-gradient(to bottom, black 80%, rgba(0, 0, 0, 0.55) 91%, transparent 100%);
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }
-.particle-portrait-canvas {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 903 / 1120;
+.webgl-portrait-viewport {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
   pointer-events: none;
   z-index: 2;
-  -webkit-mask-image: linear-gradient(to bottom, black 80%, rgba(0, 0, 0, 0.55) 91%, transparent 100%);
-  mask-image: linear-gradient(to bottom, black 80%, rgba(0, 0, 0, 0.55) 91%, transparent 100%);
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
+  display: block;
+  opacity: 0;
+}
+.gsap-scrub-active .hero-load-1,
+.gsap-scrub-active .hero-load-4,
+.gsap-scrub-active .hero-load-5 {
+  transition: none !important;
 }
 
 /* Keep the portrait fully opaque while it settles; only the bottom mask fades. */
@@ -224,10 +237,7 @@
   animation: dust-drift 45s linear infinite alternate;
 }
 
-/* ── Scroll-reveal ──────────────────────────────────── */
-.reveal { animation: reveal-in .8s both; }
-.reveal:not(.revealed) { animation-play-state: paused; }
-.reveal.revealed { animation-play-state: running; }
+/* ── Scroll-reveal handled by GSAP ScrollTrigger ──────── */
 
 /* ── Experience section ─────────────────────────────── */
 #experience { max-width: 850px; padding-top: 120px; }
@@ -617,7 +627,7 @@
   .reveal         { opacity: 1; transform: none; }
   .portrait-wrap  { transform: translateX(-50%); }
   .hero-portrait-fallback { opacity: 1 !important; }
-  .particle-portrait-canvas { display: none; }
+  .webgl-portrait-viewport { display: none; }
   .motion-control { display: none; }
 }
 
@@ -750,9 +760,8 @@ body{min-width:320px}
 .project-detail-section h3{font-size:16px;color:#f8fafc;margin-bottom:10px}
 .project-detail-section ul{padding-left:20px;list-style:disc}
 .project-detail-section li+li{margin-top:12px}
-.reveal{animation:none;opacity:0;transform:translate3d(0,14px,0) scale(.985);transition:opacity .42s var(--ease-settle),transform .48s var(--ease-settle);transition-delay:var(--reveal-delay,0ms)}
-.reveal.revealed,.reveal:focus-within{opacity:1;transform:translate3d(0,0,0) scale(1)}
-.reveal:focus-within{transition-delay:0ms}
+/* GSAP ScrollTrigger drives reveal animations; keep CSS .reveal neutral to prevent conflicts */
+.reveal{opacity:1;transform:none}
 .page-content{animation:page-arrive .4s var(--ease-settle) both}
 .profile-card{overflow:hidden}
 .profile-card>img{transition:transform .65s var(--ease-settle);object-position:center 38%}
@@ -769,14 +778,13 @@ body{min-width:320px}
 @keyframes ambient-breathe{from{transform:translate3d(-5px,-4px,0) scale(1);opacity:.65}to{transform:translate3d(8px,6px,0) scale(1.015);opacity:.9}}
 @keyframes soft-breathe{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.035);opacity:1}}
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
- .project-card.revealed:hover{transform:translate3d(0,-3px,0);transition-delay:0ms}
+ .project-card:hover{transform:translate3d(0,-4px,0);transition-delay:0ms}
  .profile-card:hover>img{transform:scale(1.025)}
  .event-photo-button:hover img{transform:scale(1.035)}
  .skill-pills>span:hover{transform:translate3d(0,-2px,0)}
  .button:active,.dock-item:active,.filters button:active{transform:scale(.97)}
 }
-.motion-paused .reveal{opacity:1;transform:none}
-.motion-paused .profile-card:hover>img,.motion-paused .project-card.revealed:hover,.motion-paused .skill-pills>span:hover{transform:none}
+.motion-paused .profile-card:hover>img,.motion-paused .project-card:hover,.motion-paused .skill-pills>span:hover{transform:none}
 @media(prefers-reduced-motion:reduce){
  .reveal,.reveal.revealed,.page-content{animation:none!important;opacity:1;transform:none;transition:none!important}
  .project-card:hover,.profile-card:hover>img,.skill-pills>span:hover,.event-photo-button:hover img,.skill-group:hover,.about-bento-card:hover,.role-mini-chip:hover,.timeline-row:hover .role-icon-logo,.currently-row:hover .currently-icon-wrap,.event-card:hover .event-icon-logo{transform:none}
@@ -824,13 +832,13 @@ body{min-width:320px}
  .hero-load-1,.hero-load-4,.hero-load-5{filter:blur(4px);transition:opacity .38s var(--ease-settle),transform .38s var(--ease-settle),filter .38s var(--ease-settle)}
  .page-loaded .hero-load-1,.page-loaded .hero-load-4,.page-loaded .hero-load-5{filter:blur(0)}
 }
+.pin-spacer{z-index:1!important}
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
  .button:hover svg,.text-link:hover svg,.nav-contact:hover svg,.currently-link:hover svg,.footer-socials a:hover svg{transform:translate3d(3px,-2px,0)}
  .scroll-hint:hover svg{transform:translate3d(0,3px,0)}
  .footer-bottom button:hover svg{transform:translate3d(0,-3px,0)}
  #experience .timeline-row:hover{transform:translate3d(5px,0,0)}
- .event-card.revealed:hover{transform:translate3d(0,-4px,0)}
- .project-card.revealed:hover{transform:translate3d(0,-4px,0)}
+ .event-card:hover{transform:translate3d(0,-4px,0)}
  .project-card:hover .project-visual{border-color:#ffffff33;transition:border-color .22s ease}
 }
 @media(max-width:1100px){.event-heading h2{font-size:15px}}

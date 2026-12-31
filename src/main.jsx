@@ -358,7 +358,7 @@ function Hero() {
             </div>
             <p>
               I'm <strong>Rudro Chakraborty.</strong><br />
-              {profile.currentRole}.
+              I build for the web, experiment with AI, and ship real products.
             </p>
             <div className="hero-role-tags">
               <span className="hero-role-tag">Full-Stack &amp; AI</span>

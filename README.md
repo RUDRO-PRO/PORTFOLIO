@@ -32,7 +32,7 @@ Set `profile.faviconImage` to a square PNG, JPEG, or self-contained SVG for a di
 
 Edit **`src/data/portfolioConfig.js`** for identity, links, projects, roles, events, and skills. Presentation is in `src/main.jsx`; the responsive visual system is in `src/styles.css`.
 
-The RECONNECT cover is `public/images/proj-reconnect.webp`. KaamConnect uses an illustrated cover until `public/images/proj-kaamconnect.png` is supplied.
+The RECONNECT cover is `public/images/proj-reconnect.webp`. The HackMate cover is `public/images/proj-hackmate.png`.
 
 Each event photo in `src/data/portfolioConfig.js` has `src`, `width`, `height` and `objectPosition` (horizontal and vertical percentages). Set `mobileObjectPosition` for an optional override up to 560px. The first two photos appear on the card. The gallery shows every available original without cropping. Missing files show a designed event summary. If one photo exists, it fills the available space. No awards or employment claims have been invented. Files are discovered at build time: rebuild after adding images. Runtime image load failures also fall back safely.
 

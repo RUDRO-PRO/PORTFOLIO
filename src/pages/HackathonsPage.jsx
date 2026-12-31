@@ -83,7 +83,7 @@ function EventPhotos({ event }) {
             type="button"
             className="event-photo-button"
             style={{
-              '--photo-ratio': `${photo.width} / ${photo.height}`,
+              '--photo-image': `url("${photo.src}")`,
               '--photo-position': photo.objectPosition,
               '--mobile-position': photo.mobileObjectPosition,
             }}
@@ -140,7 +140,8 @@ export default function HackathonsPage() {
         </SectionHeading>
         <div className="events-grid" id="event-cards">
           {events.map(event => (
-            <article className="event-card" key={event.id} data-event={event.id}>
+            <article className="event-card" key={event.id} data-event={event.id} data-cursor="event">
+              <span className="card-light" aria-hidden="true" />
               <div className="event-heading">
                 <span className={`event-icon ${event.logo ? `event-icon-logo is-${event.logoTheme || 'dark'}` : ''}`}>
                   {event.logo && hasImage(event.logo) ? (

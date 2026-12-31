@@ -308,14 +308,26 @@ body {
 #experience .role-period { font-size: 11px; }
 
 /* ── Event / hackathon photo cards ─────────────────── */
-/* The photo supplies the frame ratio. Only the image clips, keeping the glow and focus ring visible. */
-.events-grid { align-items: start; }
+/* Equal rows and a shared photo area, independent of image count or title wrapping. */
+.events-grid { grid-auto-rows: 1fr; }
+.event-card {
+  container-type: inline-size;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 .event-photos {
   isolation: isolate;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  height: auto;
+  grid-auto-rows: minmax(0, 1fr);
+  margin-top: auto;
+  flex: none;
+  height: 240px;
+  /* Use one height per grid, independent of the source aspect ratios. */
+  height: clamp(220px, 45cqw, 260px);
   overflow: visible;
   background: transparent;
 }
@@ -328,7 +340,8 @@ body {
   padding: 0;
   border: 0;
   border-radius: 6px;
-  aspect-ratio: var(--photo-ratio);
+  height: 100%;
+  background: #111015;
   scroll-margin-block-end: calc(9rem + env(safe-area-inset-bottom));
 }
 .event-photo-button img {
@@ -353,6 +366,7 @@ body {
   line-height: 1.35;
 }
 /* Leave the foreground faces at the bottom right unobstructed. */
+[data-event="buildwithai"] .event-photo-button span,
 [data-event="hacknex"] .event-photo-button:nth-child(2) span {
   left: 10px;
   right: auto;
@@ -362,8 +376,26 @@ body {
   transform: translateX(50%);
   white-space: nowrap;
 }
-[data-event="crazybuild"] .event-photo-button { aspect-ratio: auto; height: 235px; }
-[data-event="buildwithai"] .event-photo-button { aspect-ratio: 4 / 3; }
+/* Wide group shots need the full horizontal field. Extend their edges behind the image. */
+@media (min-width: 561px) {
+  :is([data-event="hacknex"], [data-event="hyperfusion"], [data-event="hacktoberfest"]) .event-photo-button {
+    isolation: isolate;
+    background: transparent;
+  }
+  :is([data-event="hacknex"], [data-event="hyperfusion"], [data-event="hacktoberfest"]) .event-photo-button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--photo-image) center / cover;
+    filter: blur(10px) brightness(.52);
+    clip-path: inset(0 round 6px);
+  }
+  :is([data-event="hacknex"], [data-event="hyperfusion"], [data-event="hacktoberfest"]) .event-photo-button img {
+    object-fit: contain;
+  }
+}
 
 .event-photo-button::before {
   content: "";
@@ -397,21 +429,22 @@ body {
 .work-page .project-button:hover .project-open { background: var(--orange); }
 .work-page .project-card { scroll-margin-block-end: calc(9rem + env(safe-area-inset-bottom)); }
 @media (max-width: 960px) {
-  .events-grid { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 800px) {
-  [data-event="crazybuild"] .event-photo-button { height: 205px; }
+  .events-grid { grid-template-columns: minmax(0, 1fr); max-width: 680px; margin-inline: auto; }
 }
 @media (max-width: 767px) {
   .work-page .project-grid { grid-template-columns: minmax(0, 1fr); }
+  .work-page .project-visual { min-height: 0; }
   .work-page .page-title { font-size: clamp(42px, 11.5vw, 68px); }
 }
 @media (max-width: 560px) {
-  .event-photos { grid-auto-flow: row; gap: 12px; }
+  .event-photos {
+    grid-auto-flow: row;
+    gap: 12px;
+    height: 340px;
+    height: calc(104cqw + 12px);
+  }
   .event-photo-button span { padding: 9px 12px; font-size: 12px; }
   .event-photo-button img { object-position: var(--mobile-position, var(--photo-position, center)); }
-  [data-event="crazybuild"] .event-photo-button { height: 210px; }
-  [data-event="hacktoberfest"] .event-photo-button:nth-child(2) { aspect-ratio: 4 / 3; }
   .gallery-top .icon-button { flex: 0 0 44px; height: 44px; }
 }
 
@@ -438,10 +471,7 @@ body {
 .gallery-controls .button { min-width: 44px; padding: 10px; }
 
 /* ── Skills pills ───────────────────────────────────── */
-.skill-pills > span { animation: reveal-in .45s both; transition: transform .25s, box-shadow .25s; }
-.skill-pills > span:nth-child(2n) { animation-delay: .1s; }
-.skill-pills > span:nth-child(3n) { animation-delay: .2s; }
-.skill-pills > span:hover { transform: translateY(-5px); box-shadow: 0 0 22px #ff663e28; }
+.skill-pills > span { transition: transform .25s var(--ease-spring), box-shadow .25s, border-color .25s; }
 .skills-tree:before, .skill-group:before { animation: branch-pulse 4s ease-in-out infinite; }
 
 /* ── Project cards ──────────────────────────────────── */
@@ -838,7 +868,6 @@ body{min-width:320px}
 .dock-item{transition:transform .28s var(--ease-spring),background .18s ease}
 .button,.skills-toggle,.globe-reset{transition:transform .24s var(--ease-spring),background .18s ease,color .18s ease,border-color .18s ease}
 .project-visual img{transition:transform .65s var(--ease-settle)}
-.skill-pills>span{animation-timing-function:var(--ease-settle);transition:transform .25s var(--ease-spring)}
 .cosmic-dust{animation:ambient-breathe 28s ease-in-out infinite alternate}
 .page-loaded .hero-callout{animation:organic-float 6s ease-in-out infinite}
 .little-orbit{animation:soft-breathe 7s ease-in-out infinite}
@@ -849,10 +878,9 @@ body{min-width:320px}
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
  .project-card:hover{transform:translate3d(0,-4px,0);transition-delay:0ms}
  .profile-card:hover>img{transform:scale(1.025)}
- .skill-pills>span:hover{transform:translate3d(0,-2px,0)}
 }
 @media(prefers-reduced-motion:no-preference){
- .button:active,.dock-item:active,.skills-toggle:active,.globe-reset:active,.skill-pills>span:active,.role-mini-chip:active,.text-link:active{transform:scale(.96)}
+ .button:active,.dock-item:active,.skills-toggle:active,.globe-reset:active,.role-mini-chip:active,.text-link:active{transform:scale(.96)}
  .project-card:active,.event-card:active,.skill-group:active,.about-bento-card:active{transform:scale(.985)}
  .project-card:active .project-visual,.event-card:active{border-color:#ffffff33}
 }
@@ -989,22 +1017,32 @@ body{min-width:320px}
  .motion-control{bottom:86px;right:12px;font-size:9px;padding:7px 11px}
 }
 @media(max-width:560px){
+ .hero{
+  padding-top:max(32px,calc(env(safe-area-inset-top) + 16px))!important;
+  justify-content:flex-start
+ }
  .hero-stage{
+  --portrait-space:clamp(260px,min(98vw,100svh - 355px),425px);
   grid-template-columns:1fr;
-  gap:20px;
-  padding-top:clamp(370px,96vw,425px)
+  gap:16px;
+  padding-top:var(--portrait-space)
  }
  .hero-stage .portrait-wrap{
   top:40px;
-  width:min(76vw,300px)
+  width:min(76vw,300px,calc((var(--portrait-space) - 46px) * .81))
  }
  .hero-stage .hero-callout{
-  top:clamp(210px,54vw,245px);
+  top:calc(var(--portrait-space) * .6);
   left:2%;
   font-size:10.5px
  }
- .hero-stage .hero-intro{grid-column:1;grid-row:1}
+ .hero-stage .hero-intro{grid-column:1;grid-row:1;gap:10px}
  .hero-stage .hero-left{grid-column:1;grid-row:2;gap:12px}
+ .hero-stage .hero-left .small-label{display:none}
+ .hero-bottom{margin-top:auto;padding-bottom:calc(8rem + env(safe-area-inset-bottom))}
+}
+@media(max-width:560px) and (max-height:800px){
+ .hero-stage .hero-micro,.hero-stage .hero-role,.hero-bottom>span:last-child{display:none}
 }
 @media(max-width:767px) and (prefers-reduced-motion:no-preference){
  .hero-load-1{animation:mobile-hero-rise .42s var(--ease-settle) backwards}
@@ -1029,7 +1067,7 @@ body{min-width:320px}
  .dock{animation:mobile-dock-enter .5s var(--ease-spring) .14s backwards}
  .dock-item:active{transform:scale(.9)}
  .button:active,.skills-toggle:active,.globe-reset:active{transform:scale(.95);box-shadow:0 0 16px #ff572240}
- .skill-pills>span:active,.role-mini-chip:active{transform:scale(.94);border-color:#ff572266}
+ html:not(.motion-paused) .skill-pills>span:active,.role-mini-chip:active{transform:scale(.94);border-color:#ff572266}
  .project-card:active,.event-card:active,.skill-group:active,.about-bento article:active{transform:scale(.985);border-color:#ff572255;box-shadow:0 0 20px #ff57221e}
 }
 .dock-active-pill{display:none}

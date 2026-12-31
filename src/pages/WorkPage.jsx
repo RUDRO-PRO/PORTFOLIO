@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ArrowUpRight, Code2, Github, Network, Plus, UserRound, X,
+  ArrowUpRight, Code2, Github, Network, Plus, ShieldCheck, X,
 } from 'lucide-react';
 import { profile, projects } from '../data/portfolioConfig';
 import { External, hasImage } from '../components/SharedUI';
 
 const Marks = {
   reconnect: Network,
-  kaamconnect: UserRound,
+  hackmate: ShieldCheck,
 };
 
 function ProjectVisual({ project }) {
@@ -125,7 +125,8 @@ export default function WorkPage() {
       </div>
       <div className="project-grid">
         {projects.map(project => (
-          <article key={project.id} className="project-card">
+          <article key={project.id} className="project-card" data-cursor="project">
+            <span className="card-light" aria-hidden="true" />
             <button
               type="button"
               className="project-button"

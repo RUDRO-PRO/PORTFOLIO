@@ -14,6 +14,8 @@ import {
 import { profile, skills, roles } from './data/portfolioConfig';
 import './styles.css';
 import './upgrade.css';
+import './interactions.css';
+import ShuffleWordmark from './components/ShuffleWordmark';
 import { MotionLayer } from './Motion';
 import {
   Callout, External, Icon, LeetCodeLink, ResumeLink, SectionHeading, hasImage,
@@ -298,7 +300,7 @@ function Hero() {
   }, []);
 
   return (
-    <div className="hero-wrapper" id="home">
+    <div className="hero-wrapper" id="home" data-cursor="hero">
       <section className="hero-pin-root" ref={heroRef}>
         <div className="hero shell">
           <div className="hero-topline hero-load-1">
@@ -356,10 +358,10 @@ function Hero() {
             </div>
             <p>
               I'm <strong>Rudro Chakraborty.</strong><br />
-              I build for the web, experiment with AI, and bring ideas to life.
+              {profile.currentRole}.
             </p>
             <div className="hero-role-tags">
-              <span className="hero-role-tag">Full-Stack</span>
+              <span className="hero-role-tag">Full-Stack &amp; AI</span>
               <span className="hero-role-tag accent">Project / Team Lead</span>
             </div>
             <div className="hero-role">
@@ -408,7 +410,7 @@ function RoleIcon({ role }) {
 
 function Experience() {
   return (
-    <section className="section shell" id="experience">
+    <section className="section shell" id="experience" data-cursor="experience">
       <SectionHeading eyebrow="EXPERIENCE / BUILD ROLES" title="Experience">
         <Callout>Learning by doing</Callout>
       </SectionHeading>
@@ -446,7 +448,7 @@ function Experience() {
 function Skills() {
   const [expanded, setExpanded] = useState(false);
   return (
-    <section className="section shell skills-section" id="skills">
+    <section className="section shell skills-section" id="skills" data-cursor="skills">
       <p className="eyebrow centered"><span /> THE TOOLBOX</p>
       <h2>Different tools. Same <span className="serif">curiosity.</span></h2>
       <p className="muted skills-subtitle">The technologies I reach for to turn an idea into something real.</p>
@@ -454,6 +456,7 @@ function Skills() {
       <div className="skills-tree" id="skills-tree">
         {skills.map(group => (
           <div className="skill-group" key={group.title}>
+            <span className="card-light" aria-hidden="true" />
             <h3><Icon name={group.icon} size={18} />{group.title}</h3>
             <div className="skill-pills">
               {group.items.slice(0, expanded ? undefined : 4).map((item, i) => (
@@ -531,7 +534,7 @@ function Footer() {
     }
   }
   return (
-    <footer className="footer" id="contact">
+    <footer className="footer" id="contact" data-cursor="contact">
       <div className="shell footer-inner">
         <div className="footer-copy">
           <p className="eyebrow"><span /> HAVE AN IDEA IN MIND?</p>
@@ -581,12 +584,13 @@ function Footer() {
 }
 
 // ─── Pages ────────────────────────────────────────────────────────────────────
-function HomePage() {
+function HomePage({ paused }) {
   return (
     <>
       <Hero />
       <Experience />
       <Skills />
+      <ShuffleWordmark paused={paused} />
     </>
   );
 }
@@ -603,18 +607,19 @@ function NotFound() {
 
 // ─── App root ─────────────────────────────────────────────────────────────────
 function App() {
+  const [paused, setPaused] = useState(false);
   useEffect(() => prefetchAllRoutesIdle(), []);
 
   return (
     <BrowserRouter>
       <ScrollManager />
-      <MotionLayer />
+      <MotionLayer paused={paused} setPaused={setPaused} />
       <a className="skip-link" href="#main">Skip to content</a>
       <Header />
       <main id="main">
         <Suspense fallback={<div className="shell page-content route-fallback" aria-busy="true" />}>
           <Routes>
-            <Route path="/"           element={<HomePage />} />
+            <Route path="/"           element={<HomePage paused={paused} />} />
             <Route path="/about"      element={<AboutPage />} />
             <Route path="/work"       element={<WorkPage />} />
             <Route path="/hackathons" element={<HackathonsPage />} />

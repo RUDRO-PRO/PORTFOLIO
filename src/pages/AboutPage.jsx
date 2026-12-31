@@ -37,10 +37,11 @@ export default function AboutPage() {
 
       <div className="about-layout">
         <aside className="profile-card">
+          <span className="card-light" aria-hidden="true" />
           <AboutPortrait key={profile.aboutPortrait} />
           <div className="profile-card-body">
             <h2>{profile.name}</h2>
-            <p className="profile-role">Full-Stack &amp; AI Developer</p>
+            <p className="profile-role">{profile.role}</p>
             <span><MapPin size={15} />{profile.city}, India</span>
             <External href={profile.github}><Github size={15} />{profile.handle}</External>
             {profile.instagram && (
@@ -52,6 +53,7 @@ export default function AboutPage() {
 
         <div className="about-bento">
           <article className="about-bento-card">
+            <span className="card-light" aria-hidden="true" />
             <p className="eyebrow about-bento-eyebrow">WHO I AM</p>
             <p className="about-who-lead">
               Developer with <strong>1+ year in web development</strong> who has{' '}
@@ -64,6 +66,7 @@ export default function AboutPage() {
           </article>
 
           <article className="about-bento-card about-exp-card">
+            <span className="card-light" aria-hidden="true" />
             <p className="eyebrow about-bento-eyebrow">EXPERIENCE</p>
             <div className="about-exp-stat">
               <span className="about-exp-num">1<span className="about-exp-plus">+</span></span>
@@ -86,6 +89,7 @@ export default function AboutPage() {
           </article>
 
           <article className="about-bento-card about-currently-card">
+            <span className="card-light" aria-hidden="true" />
             <p className="eyebrow about-bento-eyebrow">CURRENTLY</p>
             <div className="currently-row">
               <div className="currently-icon-wrap is-light">
@@ -104,8 +108,8 @@ export default function AboutPage() {
                 )}
               </div>
               <div className="currently-info">
-                <strong>Developer</strong>
-                <span>Reconnect Network · Active</span>
+                <strong>{profile.currentRole}</strong>
+                <span>Full-stack &amp; AI development</span>
               </div>
               <External href="https://reconnect-network.vercel.app/" className="currently-link" aria-label="Visit Reconnect">
                 <ArrowUpRight size={18} />
@@ -135,9 +139,10 @@ export default function AboutPage() {
           </article>
 
           <article className="building-bento about-bento-card">
+            <span className="card-light" aria-hidden="true" />
             <p className="eyebrow about-bento-eyebrow">WHAT I BUILD</p>
             <h3>Useful ideas.<br />Thoughtful systems.</h3>
-            <p>Developer communities. Accessible services. AI workspaces. Explore the projects where those interests come together.</p>
+            <p>From finding a teammate to judging the final build, I make tools for people who run and enter hackathons.</p>
             <Link
               to="/work"
               className="text-link"

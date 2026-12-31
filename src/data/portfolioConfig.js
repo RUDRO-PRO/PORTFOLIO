@@ -6,7 +6,8 @@
 export const profile = {
   name: 'Rudro Chakraborty',
   handle: 'RUDRO-PRO',
-  role: 'Full-Stack Developer, AI Engineer & Embedded Systems Builder',
+  role: 'Full-Stack & AI Developer',
+  currentRole: 'Backend Developer at Reconnect Network',
   location: 'West Bengal, India',
   city: 'Barasat / Kalyani / Kolkata',
 
@@ -55,14 +56,20 @@ export const projects = [
     githubUrl: '',
   },
   {
-    id: 'kaamconnect', name: 'KaamConnect', category: 'Full-stack · Community',
-    type: 'Full-stack', featured: true, color: 'orange', mark: 'kaamconnect',
-    tagline: 'Local skills. Real opportunities.',
-    description: 'A hyperlocal service and workforce booking platform for Kalyani and the surrounding Nadia district. Separate customer and worker dashboards, fair-wage estimation, multilingual voice accessibility, and MongoDB integration.',
-    tags: ['MongoDB', 'Voice accessibility', 'Dashboards'],
-    image: '/images/proj-kaamconnect.png',
-    url: null,
-    githubUrl: '',
+    id: 'hackmate', name: 'HackMate', category: 'Full-stack · AI judging',
+    type: 'Full-stack', categories: ['Full-stack', 'AI'], featured: true, color: 'slate', mark: 'hackmate',
+    tagline: 'Hackathons judged with clarity.',
+    description: 'An offline-first judging platform for college hackathons. Judges can record scores and voice notes without Wi-Fi. Organizers can track judging progress, normalize scores and issue certificates.',
+    highlights: [
+      'Multi-round weighted judging with flexible room/table CSV mapping, encrypted team PIN credentials, and printable Smart URL Table QR sheets.',
+      'Zero-install judge & mentor web workspace with email-first discovery, partial-criteria scoring, browser voice notes, and an IndexedDB offline sync queue.',
+      'Fair judge-wise Z-score normalization, live floor coverage alerts, anonymized AI team scorecards with GitHub repository auto-audits, and organizer-uploaded custom per-member certificates.',
+    ],
+    stack: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Node.js', 'Express', 'MongoDB (GridFS)', 'IndexedDB', 'Expo React Native'],
+    tags: ['Full-stack', 'AI feedback', 'Offline PWA'],
+    image: '/images/proj-hackmate.png',
+    url: 'https://hackmate-tech.vercel.app',
+    githubUrl: 'https://github.com/RUDRO-PRO/HACKMATE',
   },
 ];
 
@@ -165,12 +172,12 @@ export const skills = [
 // Exact order as specified: Reconnect → Full-stack dev → Hackathon lead → CS student
 export const roles = [
   {
-    title: 'RECONNECT',
-    context: 'Reconnect Network · Developer',
+    title: profile.currentRole,
+    context: 'RECONNECT',
     logo: '/logos/reconnect.webp',
     logoTheme: 'light',
     period: 'Currently',
-    description: 'Main developer of Reconnect — designing and building a full-stack platform.',
+    description: 'Building the backend for a network that helps developers find hackathon teammates.',
     icon: 'code',
     badge: 'Developer',
   },
@@ -211,4 +218,17 @@ export const roles = [
   },
 ];
 
-export const portfolioConfig = { profile, projects, events, skills, roles };
+export const cursorLabels = {
+  default: 'Hey, this is me',
+  hero: 'Hey, this is me',
+  about: 'A bit about me',
+  experience: 'These are my experiences',
+  hackathons: 'Outside the editor',
+  skills: 'What I build with',
+  work: 'This is my work',
+  contact: 'Say hello',
+  project: 'This is my work',
+  event: 'Outside the editor',
+};
+
+export const portfolioConfig = { profile, projects, events, skills, roles, cursorLabels };

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import PointerEffects from './components/PointerEffects';
 
 function isDesktopMotionViewport() {
   return window.innerWidth >= 768 && !matchMedia('(pointer: coarse)').matches;
@@ -77,9 +78,8 @@ function scheduleAfterFirstPaint(cb) {
   return cleanup;
 }
 
-export function MotionLayer() {
+export function MotionLayer({ paused, setPaused }) {
   const { pathname } = useLocation();
-  const [paused, setPaused] = useState(false);
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? isDesktopMotionViewport() : false
   );
@@ -539,24 +539,6 @@ export function MotionLayer() {
           { isStatic, foldY, stagger: 0.03, duration: 0.4, ease: 'back.out(1.5)' }
         );
 
-        if (!isStatic) {
-          document.querySelectorAll('.project-visual > img').forEach(mediaEl => {
-            if (mediaEl.dataset.parallaxBound) return;
-            mediaEl.dataset.parallaxBound = '1';
-            const frame = mediaEl.closest('.project-card') || mediaEl.parentElement;
-            gsapApi.fromTo(
-              mediaEl,
-              { yPercent: -5, scale: 1.08 },
-              {
-                yPercent: 5,
-                scale: 1.08,
-                ease: 'none',
-                scrollTrigger: { trigger: frame, start: 'top bottom', end: 'bottom top', scrub: 0.5 },
-              }
-            );
-          });
-        }
-
         // 5. About Page & Interactive Globe
         animateMobileGroup(
           document.querySelectorAll('.profile-card'),
@@ -702,6 +684,7 @@ export function MotionLayer() {
 
   return (
     <>
+      <PointerEffects paused={paused} />
       <div className="cosmic-dust" aria-hidden="true" />
       <button
         className="motion-control"

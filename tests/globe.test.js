@@ -24,8 +24,10 @@ test('rotation preserves a spherical surface and hides the opposite hemisphere',
 });
 
 test('curated projects retain their exact order and approved live demos', () => {
-  assert.deepEqual(projects.map(p => p.id), ['reconnect', 'kaamconnect']);
-  assert.deepEqual(projects.filter(p => p.url).map(p => p.url), ['https://reconnect-network.vercel.app/']);
+  assert.deepEqual(projects.map(p => p.id), ['reconnect', 'hackmate']);
+  assert.deepEqual(projects.filter(p => p.url).map(p => p.url), [
+    'https://reconnect-network.vercel.app/', 'https://hackmate-tech.vercel.app',
+  ]);
 });
 
 test('hackathon cards include both AKI HACKS photos', () => {
@@ -37,8 +39,8 @@ test('hackathon cards include both AKI HACKS photos', () => {
   assert.equal(aki.photos.length, 2);
 });
 
-test('portraits, resume, and every configured event photo exist', () => {
-  for (const path of [profile.heroImage, profile.aboutImage, profile.resume, ...events.flatMap(e => e.photos.map(photo => photo.src))]) {
+test('project thumbnails, portraits, resume, and every configured event photo exist', () => {
+  for (const path of [profile.heroImage, profile.aboutImage, profile.resume, ...projects.map(p => p.image), ...events.flatMap(e => e.photos.map(photo => photo.src))]) {
     assert.ok(fs.existsSync(new URL(`../public${path}`, import.meta.url)), path);
   }
 });

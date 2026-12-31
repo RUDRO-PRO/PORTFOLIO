@@ -7,6 +7,7 @@ function EventGallery({ event, initial, close }) {
   const ref = useRef(null);
   const [index, setIndex] = useState(initial);
   const [failed, setFailed] = useState({});
+  const photo = event.photos[index];
   const shift = step => setIndex(i => (i + step + event.photos.length) % event.photos.length);
 
   useEffect(() => {
@@ -44,17 +45,17 @@ function EventGallery({ event, initial, close }) {
             <X />
           </button>
         </div>
-        {failed[event.photos[index]] ? (
+        {failed[photo.src] ? (
           <p className="gallery-error" role="status">
             This photo could not load. Try another photo using the controls below.
           </p>
         ) : (
           <img
-            key={event.photos[index]}
-            src={event.photos[index]}
+            key={photo.src}
+            src={photo.src}
             alt={`${event.title} — photo ${index + 1}`}
             decoding="async"
-            onError={() => setFailed(current => ({ ...current, [event.photos[index]]: true }))}
+            onError={() => setFailed(current => ({ ...current, [photo.src]: true }))}
           />
         )}
         <div className="gallery-controls">
@@ -70,29 +71,35 @@ function EventGallery({ event, initial, close }) {
 
 function EventPhotos({ event }) {
   const [missing, setMissing] = useState([]);
-  const [selected, setSelected] = useState(null);
-  const available = event.photos.filter(p => hasImage(p) && !missing.includes(p));
+  // Keep gallery indices stable if a thumbnail fails while the dialog is open.
+  const [gallery, setGallery] = useState(null);
+  const available = event.photos.filter(({ src }) => hasImage(src) && !missing.includes(src));
   return (
     <>
       <div className={`event-photos ${!available.length ? 'no-photos' : ''}`}>
         {available.slice(0, 2).map((photo, i) => (
           <button
-            key={photo}
+            key={photo.src}
             type="button"
             className="event-photo-button"
-            onClick={() => setSelected(i)}
+            style={{
+              '--photo-ratio': `${photo.width} / ${photo.height}`,
+              '--photo-position': photo.objectPosition,
+              '--mobile-position': photo.mobileObjectPosition,
+            }}
+            onClick={() => setGallery({ photos: available, initial: i })}
             aria-label={`Open ${event.title} photo ${i + 1}`}
           >
             <img
-              src={photo}
+              src={photo.src}
               alt={`${event.title} event photo ${i + 1}`}
-              width="600"
-              height="400"
+              width={photo.width}
+              height={photo.height}
               loading="lazy"
               decoding="async"
-              onError={() => setMissing(c => [...c, photo])}
+              onError={() => setMissing(c => [...c, photo.src])}
             />
-            <span>{i === 1 && available.length > 2 ? `+${available.length - 2} photos` : 'View photo ↗'}</span>
+            <span>{i === 1 && available.length > 2 ? `+${available.length - 2} more ↗` : 'View photo ↗'}</span>
           </button>
         ))}
         {!available.length && (
@@ -102,8 +109,12 @@ function EventPhotos({ event }) {
           </div>
         )}
       </div>
-      {selected !== null && (
-        <EventGallery event={{ ...event, photos: available }} initial={selected} close={() => setSelected(null)} />
+      {gallery && (
+        <EventGallery
+          event={{ ...event, photos: gallery.photos }}
+          initial={gallery.initial}
+          close={() => setGallery(null)}
+        />
       )}
     </>
   );
@@ -129,7 +140,7 @@ export default function HackathonsPage() {
         </SectionHeading>
         <div className="events-grid" id="event-cards">
           {events.map(event => (
-            <article className="event-card" key={event.id}>
+            <article className="event-card" key={event.id} data-event={event.id}>
               <div className="event-heading">
                 <span className={`event-icon ${event.logo ? `event-icon-logo is-${event.logoTheme || 'dark'}` : ''}`}>
                   {event.logo && hasImage(event.logo) ? (

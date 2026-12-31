@@ -55,32 +55,6 @@ export const projects = [
     githubUrl: '',
   },
   {
-    id: 'hackmate', name: 'HackMate', category: 'Full-stack · AI judging',
-    type: 'Full-stack', categories: ['Full-stack', 'AI'], featured: true, color: 'slate', mark: 'hackmate',
-    tagline: 'Hackathons judged with clarity.',
-    description: 'Zero-install, offline-first hackathon judging and private scorecard platform built for real college events.',
-    highlights: [
-      'Multi-round weighted judging with flexible room/table CSV mapping, encrypted team PIN credentials, and printable Smart URL Table QR sheets.',
-      'Zero-install judge & mentor web workspace with email-first discovery, partial-criteria scoring, browser voice notes, and an IndexedDB offline sync queue.',
-      'Fair judge-wise Z-score normalization, live floor coverage alerts, anonymized AI team scorecards with GitHub repository auto-audits, and organizer-uploaded custom per-member certificates.',
-    ],
-    stack: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Node.js', 'Express', 'MongoDB (GridFS)', 'IndexedDB', 'Expo React Native'],
-    tags: ['Full-stack', 'AI feedback', 'Offline PWA'],
-    image: '/images/proj-hackmate.webp',
-    url: 'https://hackmate-tech.vercel.app',
-    githubUrl: 'https://github.com/RUDRO-PRO/HACKMATE',
-  },
-  {
-    id: 'forgeai', name: 'Rudro-ForgeAI', category: 'AI · Workspace',
-    type: 'AI', featured: true, color: 'blue', mark: 'forgeai',
-    tagline: 'A workspace for your next idea.',
-    description: 'An AI-powered web workspace and dashboard application, deployed on Vercel.',
-    tags: ['AI workspace', 'Dashboard', 'Vercel'],
-    image: '/images/proj-forgeai.png',
-    url: 'https://rudroforge-ai1.vercel.app/dashboard',
-    githubUrl: '',
-  },
-  {
     id: 'kaamconnect', name: 'KaamConnect', category: 'Full-stack · Community',
     type: 'Full-stack', featured: true, color: 'orange', mark: 'kaamconnect',
     tagline: 'Local skills. Real opportunities.',
@@ -93,6 +67,7 @@ export const projects = [
 ];
 
 // ─── Hackathon / Community Events ────────────────────────────────────────────
+// Set mobileObjectPosition to override objectPosition on phones (up to 560px).
 export const events = [
   {
     id: 'hacknex',
@@ -100,7 +75,10 @@ export const events = [
     subtitle: '36 hours of building together · Team Khichuri',
     badge: '36-Hour Hackathon',
     detail: 'A 36-hour hackathon with Team Khichuri: intense problem-solving, rapid prototyping, and pure collaborative energy.',
-    photos: ['/images/hack-hacknex-1.webp', '/images/hack-hacknex-2.webp'],
+    photos: [
+      { src: '/images/hack-hacknex-1.webp', width: 1440, height: 810, objectPosition: '100% 30%' },
+      { src: '/images/hack-hacknex-2.webp', width: 1440, height: 810, objectPosition: '50% 50%' },
+    ],
     logo: '/logos/hacknex.webp',
     logoTheme: 'dark',
     icon: 'zap',
@@ -111,7 +89,10 @@ export const events = [
     subtitle: 'JIS College of Engineering · Team Codex',
     badge: 'Project Lead · First hackathon',
     detail: 'Where it started: my first hackathon, organized by JIS College of Engineering — building with Team Codex.',
-    photos: ['/images/hack-crazybuild-1.webp', '/images/hack-crazybuild-2.webp'],
+    photos: [
+      { src: '/images/hack-crazybuild-1.webp', width: 1392, height: 928, objectPosition: '50% 50%' },
+      { src: '/images/hack-crazybuild-2.webp', width: 1392, height: 928, objectPosition: '50% 50%' },
+    ],
     logo: '/logos/crazybuild.webp',
     logoTheme: 'light',
     icon: 'zap',
@@ -122,7 +103,11 @@ export const events = [
     subtitle: 'JIS College of Engineering · Team Synapse',
     badge: 'Project Lead',
     detail: 'A health-tech build with Team Synapse at JIS College of Engineering, 27 August 2026.',
-    photos: ['/images/hack-hyperfusion-1.webp', '/images/hack-hyperfusion-2.webp', '/images/hack-hyperfusion-3.webp'],
+    photos: [
+      { src: '/images/hack-hyperfusion-1.webp', width: 1440, height: 1080, objectPosition: '85% 35%' },
+      { src: '/images/hack-hyperfusion-2.webp', width: 1440, height: 1080, objectPosition: '50% 45%' },
+      { src: '/images/hack-hyperfusion-3.webp', width: 1440, height: 1080, objectPosition: '50% 50%' },
+    ],
     logo: '/logos/hyperfusion.webp',
     logoTheme: 'dark',
     icon: 'orbit',
@@ -133,7 +118,10 @@ export const events = [
     subtitle: 'IEM · 11 Sector 4',
     badge: 'Hacker Boy',
     detail: 'Learning and building alongside the developer community at IEM.',
-    photos: ['/images/hack-hacktoberfest-1.webp', '/images/hack-hacktoberfest-2.webp'],
+    photos: [
+      { src: '/images/hack-hacktoberfest-1.webp', width: 1400, height: 933, objectPosition: '50% 43%' },
+      { src: '/images/hack-hacktoberfest-2.webp', width: 1400, height: 933, objectPosition: '80% 35%', mobileObjectPosition: '85% 35%' },
+    ],
     logo: '/logos/akihacks.webp',
     logoTheme: 'light',
     icon: 'code',
@@ -144,7 +132,9 @@ export const events = [
     subtitle: 'JIS College of Engineering · Team Khichuri',
     badge: 'Tech event',
     detail: 'Exploring AI and building with Team Khichuri at the JIS College of Engineering campus tech community.',
-    photos: ['/images/hack-buildwithai-1.webp'],
+    photos: [
+      { src: '/images/hack-buildwithai-1.webp', width: 909, height: 921, objectPosition: '50% 35%' },
+    ],
     logo: '/logos/jis.webp',
     logoTheme: 'light',
     icon: 'sparkles',
@@ -221,18 +211,4 @@ export const roles = [
   },
 ];
 
-// ─── Cursor badge text by section ────────────────────────────────────────────
-export const cursorLabels = {
-  default: 'Hey, this is me',
-  hero: 'Hey, this is me',
-  about: 'A bit about me',
-  experience: 'These are my experiences',
-  hackathons: 'Outside the editor',
-  skills: 'What I build with',
-  work: 'This is my work',
-  contact: 'Say hello',
-  project: 'This is my work',
-  event: 'Outside the editor',
-};
-
-export const portfolioConfig = { profile, projects, events, skills, roles, cursorLabels };
+export const portfolioConfig = { profile, projects, events, skills, roles };

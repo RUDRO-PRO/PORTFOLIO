@@ -180,26 +180,16 @@ body {
   animation: dot-pop .28s var(--ease-spring) both;
 }
 
-/* Text badge follows the pointer; native cursor stays unchanged. */
-/* Orange trailing text pill */
-.live-cursor {
-  position: fixed;
-  top: 0; left: 0;
-  pointer-events: none;
-  z-index: 9998;
-  background: #d83e0c;
-  color: #fff;
-  border-radius: 999px;
-  padding: 9px 16px;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: .2px;
-  opacity: 0;
-  box-shadow: 0 5px 24px #ff572233, 0 2px 8px #0005;
-  will-change: transform;
-  transition: opacity .18s ease;
-  white-space: nowrap;
-  max-width: 220px;
+/* Both blade tips land on the same hotspot. Native pointers stay in place on touchscreens. */
+@media (hover: hover) and (pointer: fine) {
+  html {
+    --sword: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cg%20stroke%3D%22%23411907%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20fill%3D%22%23ff6014%22%20d%3D%22M2%202l7%202%2013%2013-5%205L4%209Z%22%2F%3E%3Cpath%20fill%3D%22%23ad390a%22%20stroke-width%3D%224%22%20d%3D%22M19%2019l9%209%22%2F%3E%3Cpath%20fill%3D%22%23ff9b3f%22%20d%3D%22M13%2023l10-10%202%202-10%2010zm12%205%203-3%203%203-3%203z%22%2F%3E%3C%2Fg%3E%3Cpath%20fill%3D%22%23ffd380%22%20d%3D%22M2%202l7%203%2012%2012-2%202Z%22%2F%3E%3Cpath%20stroke%3D%22%23ff8023%22%20stroke-width%3D%222%22%20d%3D%22M21%2021l5%205%22%2F%3E%3C%2Fsvg%3E") 2 2;
+    --sword-hover: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cg%20stroke%3D%22%23411907%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20fill%3D%22%23ff9325%22%20d%3D%22M2%202l7%202%2013%2013-5%205L4%209Z%22%2F%3E%3Cpath%20fill%3D%22%23ad390a%22%20stroke-width%3D%224%22%20d%3D%22M19%2019l9%209%22%2F%3E%3Cpath%20fill%3D%22%23ffe39b%22%20d%3D%22M13%2023l10-10%202%202-10%2010zm12%205%203-3%203%203-3%203z%22%2F%3E%3C%2Fg%3E%3Cpath%20fill%3D%22%23fffbd4%22%20d%3D%22M2%202l7%203%2012%2012-2%202Z%22%2F%3E%3Cpath%20stroke%3D%22%23ff8023%22%20stroke-width%3D%222%22%20d%3D%22M21%2021l5%205%22%2F%3E%3C%2Fsvg%3E") 2 2;
+    cursor: var(--sword), auto;
+  }
+  a[href], button:enabled, [role="button"], summary {
+    cursor: var(--sword-hover), pointer;
+  }
 }
 
 /* ── Motion toggle button ───────────────────────────── */
@@ -318,28 +308,120 @@ body {
 #experience .role-period { font-size: 11px; }
 
 /* ── Event / hackathon photo cards ─────────────────── */
+/* The photo supplies the frame ratio. Only the image clips, keeping the glow and focus ring visible. */
+.events-grid { align-items: start; }
+.event-photos {
+  isolation: isolate;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  height: auto;
+  overflow: visible;
+  background: transparent;
+}
+.event-photos.no-photos { min-height: 180px; }
 .event-photo-button {
-  border: 0; background: #111; position: relative;
-  overflow: hidden; flex: 1; min-width: 0; padding: 0; cursor: zoom-in;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  aspect-ratio: var(--photo-ratio);
+  scroll-margin-block-end: calc(9rem + env(safe-area-inset-bottom));
 }
-.event-photo-button img { height: 100%; width: 100%; object-fit: cover; transition: transform .6s; }
-.event-photo-button:hover img { transform: scale(1.06); }
+.event-photo-button img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: var(--photo-position, center);
+}
 .event-photo-button span {
-  position: absolute; bottom: 12px; right: 10px;
-  background: #08090de6; border: 1px solid #ffffff30;
-  color: #fff; border-radius: 20px; padding: 7px 10px;
-  font-size: 10px;
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  background: #08090de6;
+  border: 1px solid #ffffff30;
+  color: #fff;
+  border-radius: 20px;
+  padding: 7px 10px;
+  font-size: 11px;
+  line-height: 1.35;
 }
-.event-photos { height: 235px; }
-.event-card { transition: transform .35s, border-color .35s, box-shadow .35s; }
-.event-card:hover { transform: translateY(-5px); border-color: #55505b; box-shadow: 0 12px 40px #00000055; }
+/* Leave the foreground faces at the bottom right unobstructed. */
+[data-event="hacknex"] .event-photo-button:nth-child(2) span {
+  left: 10px;
+  right: auto;
+}
+[data-event="hacktoberfest"] .event-photo-button:first-child span {
+  right: 50%;
+  transform: translateX(50%);
+  white-space: nowrap;
+}
+[data-event="crazybuild"] .event-photo-button { aspect-ratio: auto; height: 235px; }
+[data-event="buildwithai"] .event-photo-button { aspect-ratio: 4 / 3; }
+
+.event-photo-button::before {
+  content: "";
+  position: absolute;
+  inset: -12px -5px;
+  filter: blur(10px);
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 65% 38% at 36% 78%, #ff641bb3, transparent),
+              radial-gradient(ellipse 52% 35% at 68% 20%, #ffac454d, transparent);
+  opacity: .48;
+  transition: opacity .35s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .event-photo-button::before { animation: photo-glow 8s ease-in-out infinite alternate; }
+  .event-photo-button:nth-child(even)::before { animation-delay: -5s; }
+  @keyframes photo-glow {
+    from { transform: translate3d(-2%, -4px, 0) scale(.97); }
+    to { transform: translate3d(2%, 4px, 0) scale(1.05); }
+  }
+}
+.event-photo-button:focus-visible::before { opacity: .95; }
+@media (hover: hover) and (pointer: fine) {
+  .event-photo-button:hover::before { opacity: .95; }
+}
+
+.work-page, #hackathons { padding-bottom: calc(9rem + env(safe-area-inset-bottom)); }
+.work-page .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.work-page .project-visual { width: 100%; height: auto; aspect-ratio: 16 / 9; min-height: 240px; }
+.work-page .project-open { background: #08090db3; }
+.work-page .project-button:hover .project-open { background: var(--orange); }
+.work-page .project-card { scroll-margin-block-end: calc(9rem + env(safe-area-inset-bottom)); }
+@media (max-width: 960px) {
+  .events-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 800px) {
+  [data-event="crazybuild"] .event-photo-button { height: 205px; }
+}
+@media (max-width: 767px) {
+  .work-page .project-grid { grid-template-columns: minmax(0, 1fr); }
+  .work-page .page-title { font-size: clamp(42px, 11.5vw, 68px); }
+}
+@media (max-width: 560px) {
+  .event-photos { grid-auto-flow: row; gap: 12px; }
+  .event-photo-button span { padding: 9px 12px; font-size: 12px; }
+  .event-photo-button img { object-position: var(--mobile-position, var(--photo-position, center)); }
+  [data-event="crazybuild"] .event-photo-button { height: 210px; }
+  [data-event="hacktoberfest"] .event-photo-button:nth-child(2) { aspect-ratio: 4 / 3; }
+  .gallery-top .icon-button { flex: 0 0 44px; height: 44px; }
+}
+
 .event-heading { flex-wrap: wrap; }
 .event-heading > div { flex: 1; min-width: 140px; }
 .event-badge { font-size: 9px; }
 
 /* ── Lightbox gallery dialog ────────────────────────── */
 .gallery-dialog {
-  width: min(1050px, 94vw); max-height: 92svh;
+  width: min(1050px, 94vw); max-height: 92svh; margin: auto;
   border: 1px solid #393940; border-radius: 18px;
   background: #101014; color: #eee; padding: 0;
 }
@@ -535,7 +617,6 @@ body {
   animation-play-state: paused !important;
 }
 .motion-paused .reveal { animation: none; opacity: 1; transform: none; }
-.motion-paused .live-cursor { display:none; }
 /* Keep load animations when motion is paused — just show immediately */
 .motion-paused .hero-load-1,
 .motion-paused .hero-load-2,
@@ -563,9 +644,7 @@ body {
   .hero-callout { left: 60%; top: 12%; }
   .hero-intro   { font-size: 13px; }
   .motion-control { bottom: 91px; right: 12px; }
-  .event-photos { height: 205px; }
   #experience   { padding-top: 80px; }
-  .live-cursor  { display: none; }
   
   .footer .globe-wrap { position: relative; }
   .about-headline { font-size: 42px; letter-spacing: -1.5px; }
@@ -588,14 +667,12 @@ body {
   .dock         { max-width: calc(100vw - 16px); gap: 3px; padding: 8px; }
   .dock-item    { width: 34px; height: 36px; }
   .dock-divider { margin: 0 2px; }
-  .event-photos { height: 210px; }
   .gallery-content { padding: 14px; }
   .gallery-top h2 { font-size: 20px; }
   .gallery-content > img { height: 48svh; }
   #experience .section-heading h2 { font-size: 36px; }
   .motion-control { font-size: 9px; }
   .orbit-label  { display: none; }
-  .live-cursor  { display: none; }
   
   .about-headline { font-size: 34px; letter-spacing: -1px; margin-bottom: 35px; }
   .about-bento  { grid-template-columns: 1fr; gap: 14px; }
@@ -614,7 +691,6 @@ body {
   .hero-load-1, .hero-load-2, .hero-load-3, .hero-load-4, .hero-load-5 {
     opacity: 1 !important; transform: none !important;
   }
-  .live-cursor    { display: none; }
   
   .reveal         { opacity: 1; transform: none; }
   .portrait-wrap  { transform: translateX(-50%); }
@@ -625,7 +701,7 @@ body {
 
 /* Final accessibility and reference refinements */
 
-.earth-canvas{cursor:grab;touch-action:pan-y}.earth-canvas:active{cursor:grabbing}.globe-caption{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:13px;color:#eee;pointer-events:none}.globe-caption small{display:block;font:9px monospace;color:#999;margin-top:8px}.about-bento article p:not(.eyebrow){font-size:17px;line-height:1.8}.about-bento h3{font-size:27px}.about-bento strong{color:#f4f1eb}.project-info h3{overflow-wrap:anywhere}.orbit-label{line-height:1.8;letter-spacing:1px}.motion-paused .portrait-wrap{transform:translateX(-50%)}@media(hover:none){.live-cursor{display:none}}@media(max-width:560px){.about-bento article p:not(.eyebrow){font-size:16px}}
+.earth-canvas{cursor:grab;touch-action:pan-y}.earth-canvas:active{cursor:grabbing}.globe-caption{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:13px;color:#eee;pointer-events:none}.globe-caption small{display:block;font:9px monospace;color:#999;margin-top:8px}.about-bento article p:not(.eyebrow){font-size:17px;line-height:1.8}.about-bento h3{font-size:27px}.about-bento strong{color:#f4f1eb}.project-info h3{overflow-wrap:anywhere}.orbit-label{line-height:1.8;letter-spacing:1px}.motion-paused .portrait-wrap{transform:translateX(-50%)}@media(max-width:560px){.about-bento article p:not(.eyebrow){font-size:16px}}
 
 /* Keep centering intact when load-animation transforms complete. */
 .portrait-wrap.hero-load-3 { transform:translate(-50%,18px); }
@@ -648,7 +724,7 @@ body {
 .hero-micro{display:flex;align-items:center;gap:12px;font:10px/1.8 'Space Mono',monospace;letter-spacing:.7px;color:#c5c2cc}.hero-micro .little-orbit{flex-shrink:0;width:40px;height:40px}
 .hero-stage .hero-left{bottom:45px;max-width:240px}.hero-stage .hero-callout{top:330px;left:28%}
 .earth-canvas{touch-action:none;user-select:none}.orbital-dial{pointer-events:none}.globe-wrap{pointer-events:auto}
-.page-content{animation:reveal-in .5s both}.gallery-dialog[open],.project-dialog[open]{animation:dialog-enter .25s both}.filters button{transition:background .2s,transform .2s}.filters button:hover{transform:translateY(-2px)}
+.page-content{animation:reveal-in .5s both}.gallery-dialog[open],.project-dialog[open]{animation:dialog-enter .25s both}
 @keyframes dialog-enter{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(min-width:1400px){.hero-stage .hero-intro{width:320px;max-width:320px}.hero-stage .portrait-wrap{width:420px}}
 @media(max-width:1100px){.hero-stage{height:auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;column-gap:45px;padding-top:600px;padding-bottom:35px}.hero-stage .portrait-wrap{height:540px;width:400px;top:30px;bottom:auto}.hero-stage .hero-intro,.hero-stage .hero-left{position:relative;bottom:auto;right:auto;left:auto;width:auto;max-width:none;align-self:end}.hero-stage .hero-intro{grid-column:2}.hero-stage .hero-left{grid-column:1}.hero-stage .hero-title{font-size:16vw;top:45px}.hero-stage .hero-callout{top:300px;left:15%}}
@@ -709,6 +785,7 @@ body{min-width:320px}
 .about-headline-muted{color:#a8a5b1}
 .button,.text-link,.skills-toggle,.globe-reset,.filters button{transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease}
 .project-card,.event-card,.skill-group,.about-bento article{transition:border-color .2s ease,box-shadow .2s ease}
+.event-card{transition:transform .35s ease,border-color .2s ease,box-shadow .2s ease}
 :is(.project-card,.event-card,.skill-group,.about-bento article):focus-within{border-color:#b4bccb;box-shadow:0 0 0 1px #b4bccb33}
 .dock-item:focus-visible .tooltip{opacity:1;visibility:visible}
 .globe-reset:hover,.globe-reset:focus-visible{background:#1c2b41;border-color:#9eb9df}
@@ -727,7 +804,7 @@ body{min-width:320px}
  .footer .footer-bottom{font-size:10px;line-height:1.7}
  .footer-bottom button{font-size:10px;min-height:44px}
  .footer-socials>a{min-height:44px}
- .event-heading{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px}
+ .event-heading{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px}
  .event-badge{grid-column:2;justify-self:start;margin-left:0;font-size:10px}
  .dock{gap:1px;padding:7px 5px}
  .dock-item{width:32px;min-height:44px;flex-shrink:0}
@@ -735,9 +812,9 @@ body{min-width:320px}
  .hero-bottom>span:last-child{display:block;max-width:45%;text-align:right;line-height:1.7}
 }
 .motion-paused{scroll-behavior:auto}
-.motion-paused *{transition:none!important}
+.motion-paused *,.motion-paused .event-photo-button::before{transition:none!important}
 @media(prefers-reduced-motion:reduce){
- .button:hover,.dock-item:hover,.filters button:hover{transform:none}
+ .button:hover,.dock-item:hover{transform:none}
 }
 @media(max-width:800px){
  .hero-bottom>span:nth-child(2){display:none}
@@ -759,8 +836,8 @@ body{min-width:320px}
 .profile-card>img{transition:transform .65s var(--ease-settle);object-position:center 38%}
 .portrait-placeholder{height:370px;display:grid;align-content:center;justify-items:center;gap:20px;padding:24px;background:#171923;color:#dadde5;text-align:center}
 .dock-item{transition:transform .28s var(--ease-spring),background .18s ease}
-.button,.skills-toggle,.filters button,.globe-reset{transition:transform .24s var(--ease-spring),background .18s ease,color .18s ease,border-color .18s ease}
-.project-visual img,.event-photo-button img{transition:transform .65s var(--ease-settle)}
+.button,.skills-toggle,.globe-reset{transition:transform .24s var(--ease-spring),background .18s ease,color .18s ease,border-color .18s ease}
+.project-visual img{transition:transform .65s var(--ease-settle)}
 .skill-pills>span{animation-timing-function:var(--ease-settle);transition:transform .25s var(--ease-spring)}
 .cosmic-dust{animation:ambient-breathe 28s ease-in-out infinite alternate}
 .page-loaded .hero-callout{animation:organic-float 6s ease-in-out infinite}
@@ -772,11 +849,10 @@ body{min-width:320px}
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
  .project-card:hover{transform:translate3d(0,-4px,0);transition-delay:0ms}
  .profile-card:hover>img{transform:scale(1.025)}
- .event-photo-button:hover img{transform:scale(1.035)}
  .skill-pills>span:hover{transform:translate3d(0,-2px,0)}
 }
 @media(prefers-reduced-motion:no-preference){
- .button:active,.dock-item:active,.filters button:active,.skills-toggle:active,.globe-reset:active,.skill-pills>span:active,.role-mini-chip:active,.text-link:active{transform:scale(.96)}
+ .button:active,.dock-item:active,.skills-toggle:active,.globe-reset:active,.skill-pills>span:active,.role-mini-chip:active,.text-link:active{transform:scale(.96)}
  .project-card:active,.event-card:active,.skill-group:active,.about-bento-card:active{transform:scale(.985)}
  .project-card:active .project-visual,.event-card:active{border-color:#ffffff33}
 }
@@ -787,7 +863,7 @@ body{min-width:320px}
 .motion-paused .profile-card:hover>img,.motion-paused .project-card:hover,.motion-paused .skill-pills>span:hover{transform:none}
 @media(prefers-reduced-motion:reduce){
  .reveal,.reveal.revealed,.page-content{animation:none!important;opacity:1;transform:none;transition:none!important}
- .project-card:hover,.profile-card:hover>img,.skill-pills>span:hover,.event-photo-button:hover img,.skill-group:hover,.about-bento-card:hover,.role-mini-chip:hover,.timeline-row:hover .role-icon-logo,.currently-row:hover .currently-icon-wrap,.event-card:hover .event-icon-logo{transform:none}
+ .project-card:hover,.profile-card:hover>img,.skill-pills>span:hover,.skill-group:hover,.about-bento-card:hover,.role-mini-chip:hover,.timeline-row:hover .role-icon-logo,.currently-row:hover .currently-icon-wrap,.event-card:hover .event-icon-logo{transform:none}
 }
 
 /* Enforce strict hero layer hierarchy: hero-title (1) < portrait-wrap (2) < callout/left/intro (3) */
@@ -834,7 +910,7 @@ body{min-width:320px}
  .scroll-hint:hover svg{transform:translate3d(0,3px,0)}
  .footer-bottom button:hover svg{transform:translate3d(0,-3px,0)}
  #experience .timeline-row:hover{transform:translate3d(5px,0,0)}
- .event-card:hover{transform:translate3d(0,-4px,0)}
+ html:not(.motion-paused) .event-card:hover{transform:translate3d(0,-4px,0)}
  .project-card:hover .project-visual{border-color:#ffffff33;transition:border-color .22s ease}
 }
 @media(max-width:1100px){.event-heading h2{font-size:15px}}
@@ -855,7 +931,6 @@ body{min-width:320px}
 
 /* Mobile (< 768px): svh safe spacing, staggered GPU entrance, WebGL particle portrait parity */
 @media(max-width:767px){
- .live-cursor{display:none!important}
  .webgl-portrait-viewport{display:block;width:100%;height:100%}
  .portrait-wrap.hero-load-3,.page-loaded .portrait-wrap.hero-load-3{
   opacity:1;transform:translateX(-50%)
@@ -953,7 +1028,7 @@ body{min-width:320px}
  }
  .dock{animation:mobile-dock-enter .5s var(--ease-spring) .14s backwards}
  .dock-item:active{transform:scale(.9)}
- .button:active,.filters button:active,.skills-toggle:active,.globe-reset:active{transform:scale(.95);box-shadow:0 0 16px #ff572240}
+ .button:active,.skills-toggle:active,.globe-reset:active{transform:scale(.95);box-shadow:0 0 16px #ff572240}
  .skill-pills>span:active,.role-mini-chip:active{transform:scale(.94);border-color:#ff572266}
  .project-card:active,.event-card:active,.skill-group:active,.about-bento article:active{transform:scale(.985);border-color:#ff572255;box-shadow:0 0 20px #ff57221e}
 }

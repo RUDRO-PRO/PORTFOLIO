@@ -1,6 +1,6 @@
 # Rudro Chakraborty · Portfolio
 
-A responsive, cosmic-dark portfolio built with React, Vite, Tailwind CSS v4, React Router, and Lucide icons. Includes `/`, `/about`, `/work`, project filtering and accessible detail dialogs, a collapsible skills tree, event journal, floating navigation dock, and orbital footer.
+A responsive, cosmic-dark portfolio built with React, Vite, Tailwind CSS v4, React Router, and Lucide icons. Includes `/`, `/about`, `/work`, `/hackathons`, accessible detail dialogs, a collapsible skills tree, event journal, floating navigation dock, and orbital footer.
 
 ## Run locally
 
@@ -32,9 +32,9 @@ Set `profile.faviconImage` to a square PNG, JPEG, or self-contained SVG for a di
 
 Edit **`src/data/portfolioConfig.js`** for identity, links, projects, roles, events, and skills. Presentation is in `src/main.jsx`; the responsive visual system is in `src/styles.css`.
 
-Both supplied portraits are in `public/images/`. Add actual project screenshots using the configured filenames (`proj-reconnect.png`, `proj-sanjeevani.png`, `proj-kaamconnect.png`, `proj-forgeai.png`, `proj-analytics.png`, and `proj-banking.png`). Illustrated project covers appear until these exist. They are not screenshots or claims about project UI.
+The RECONNECT cover is `public/images/proj-reconnect.webp`. KaamConnect uses an illustrated cover until `public/images/proj-kaamconnect.png` is supplied.
 
-Event photos use the paths declared in the event records, two per event. Missing files show a designed event summary. If one photo exists, it fills the available space. No awards or employment claims have been invented. Files are discovered at build time: rebuild after adding images. Runtime image load failures also fall back safely.
+Each event photo in `src/data/portfolioConfig.js` has `src`, `width`, `height` and `objectPosition` (horizontal and vertical percentages). Set `mobileObjectPosition` for an optional override up to 560px. The first two photos appear on the card. The gallery shows every available original without cropping. Missing files show a designed event summary. If one photo exists, it fills the available space. No awards or employment claims have been invented. Files are discovered at build time: rebuild after adding images. Runtime image load failures also fall back safely.
 
 ### Résumé and optional contacts
 
@@ -59,7 +59,7 @@ Personal/project/event information comes from the supplied brief. The supplied G
 - Local preview returned HTTP 200.
 - Inspected the desktop hero and expanded skills tree, plus the 375px mobile hero.
 - Verified mobile menu navigation to About, with no horizontal document overflow.
-- Verified Work filtering to Systems and opening/closing the banking project dialog.
+- Checked both project dialogs on `/work`.
 - Verified both skills-toggle states and all extended skills in the rendered page.
 - No browser errors or warnings were recorded during these checks.
 
@@ -73,7 +73,7 @@ All ten event photographs are included: HackNex (2), IEM Hacktoberfest (2), Buil
 The résumé is included at `public/resume.pdf`; LeetCode links point to https://leetcode.com/u/RUDROO/. Edit profile, project URLs/thumbnails, and event photo arrays in `src/data/portfolioConfig.js`. Project thumbnails fall back to illustrative covers until supplied. Original full-resolution event photos are preserved.
 
 
-Latest refinements: corrected 36-hour HackNex and merged AKI HACKS event, unnumbered About cards, ordered experience roles, section-aware cursor, and draggable globe (arrow keys also supported). CV and LeetCode are configured. Run npm run dev, then check the printed localhost URL.
+Latest refinements: corrected 36-hour HackNex and merged AKI HACKS event, unnumbered About cards, ordered experience roles, orange sword cursor for fine pointers, and draggable globe (arrow keys also supported). CV and LeetCode are configured. Run npm run dev, then check the printed localhost URL.
 
 ## December 2026 UX refinements
 
@@ -81,4 +81,4 @@ The hero uses near-white display lettering with a pale cream highlight, a center
 
 The globe uses 2,967 sampled land points from public-domain Natural Earth coastlines, with spherical latitude/longitude projection and an accurately positioned Kolkata marker. It supports pointer capture, mouse/touch dragging, inertia, arrow keys, and a Home key / Locate Kolkata reset. Idle rotation and inertia stop for reduced-motion preferences or the Motion toggle. No external map service is loaded at runtime. Source attribution and regeneration details are in `src/data/landDots.LICENSE.md` and `scripts/generate-land.mjs`.
 
-Run `npm test` for projection, hemisphere visibility, tilt bounds, identity/link constraints, and required asset checks. Run `npm run build` for the production bundle. Browser checks covered desktop (1440px), tablet (768px), mobile (390px), project filtering/dialogs, mobile navigation, hackathon galleries, expanded skills, globe dragging, and the motion pause control. Both supplied live demos and the local résumé returned HTTP 200 during this update.
+Run `npm test` for projection, hemisphere visibility, tilt bounds, identity/link constraints, and required asset checks. Run `npm run build` for the production bundle. Browser checks covered desktop (1440px), tablet (768px), mobile (390px), project dialogs, mobile navigation, hackathon galleries, expanded skills, globe dragging, and the motion pause control.

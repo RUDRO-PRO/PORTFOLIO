@@ -24,26 +24,31 @@ test('rotation preserves a spherical surface and hides the opposite hemisphere',
 });
 
 test('curated projects retain their exact order and approved live demos', () => {
-  assert.deepEqual(projects.filter(p => p.url).map(p => p.url), [
-    'https://reconnect-network.vercel.app/', 'https://hackmate-tech.vercel.app', 'https://rudroforge-ai1.vercel.app/dashboard',
-  ]);
-  assert.deepEqual(projects.map(p => p.id), ['reconnect', 'hackmate', 'forgeai', 'kaamconnect']);
-  for (const category of ['Full-stack', 'AI']) {
-    const matches = projects.filter(p => (p.categories || [p.type]).includes(category));
-    assert.ok(matches.length > 0);
-    assert.ok(matches.some(p => p.id === 'hackmate'));
-  }
-  assert.equal(projects[1].githubUrl, 'https://github.com/RUDRO-PRO/HACKMATE');
+  assert.deepEqual(projects.map(p => p.id), ['reconnect', 'kaamconnect']);
+  assert.deepEqual(projects.filter(p => p.url).map(p => p.url), ['https://reconnect-network.vercel.app/']);
+});
+
+test('hackathon cards include both AKI HACKS photos', () => {
   assert.match(events.find(e => e.id === 'hacknex').detail, /36-hour hackathon/);
   const aki = events.find(e => e.id === 'hacktoberfest');
   assert.equal(aki.title, 'AKI HACKS (MLH Hacktoberfest)');
   assert.match(aki.subtitle, /11 Sector 4/);
   assert.equal(aki.badge, 'Hacker Boy');
+  assert.equal(aki.photos.length, 2);
 });
 
 test('portraits, resume, and every configured event photo exist', () => {
-  for (const path of [profile.heroImage, profile.aboutImage, profile.resume, ...events.flatMap(e => e.photos)]) {
+  for (const path of [profile.heroImage, profile.aboutImage, profile.resume, ...events.flatMap(e => e.photos.map(photo => photo.src))]) {
     assert.ok(fs.existsSync(new URL(`../public${path}`, import.meta.url)), path);
+  }
+});
+
+test('event previews have intrinsic dimensions and valid focal points', () => {
+  for (const photo of events.flatMap(event => event.photos)) {
+    assert.ok(photo.width > 0 && photo.height > 0, photo.src);
+    const position = /^(?:100|\d{1,2})% (?:100|\d{1,2})%$/;
+    assert.match(photo.objectPosition, position);
+    if (photo.mobileObjectPosition) assert.match(photo.mobileObjectPosition, position);
   }
 });
 

@@ -1,62 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { cursorLabels } from './data/portfolioConfig';
-
-// ─── Section → cursor label map ───────────────────────────────────────────────
-const SECTION_LABELS = {
-  home:        cursorLabels.hero,
-  about:       cursorLabels.about,
-  experience:  cursorLabels.experience,
-  hackathons:  cursorLabels.hackathons,
-  skills:      cursorLabels.skills,
-  work:        cursorLabels.work,
-  contact:     cursorLabels.contact,
-};
-
-function getSectionLabel(el) {
-  if (!el || typeof el.closest !== 'function') return null;
-  if (el.closest('.event-card'))   return cursorLabels.event;
-  if (el.closest('.project-card')) return cursorLabels.project;
-  let node = el;
-  while (node && node !== document.body) {
-    const id = node.id;
-    if (id && SECTION_LABELS[id]) return SECTION_LABELS[id];
-    node = node.parentElement;
-  }
-  return null;
-}
-
-// ─── Scroll-based active section tracker ─────────────────────────────────────
-function useActiveSection() {
-  const [active, setActive] = useState('home');
-  const { pathname } = useLocation();
-  useEffect(() => {
-    const ids = ['home', 'about', 'experience', 'hackathons', 'skills', 'work', 'contact'];
-    const observed = new WeakSet();
-    const obs = new IntersectionObserver(
-      entries => { entries.forEach(e => { if (e.isIntersecting) setActive(e.target.id); }); },
-      { rootMargin: '-35% 0px -55% 0px' }
-    );
-    const observeIds = () => {
-      ids.forEach(id => {
-        const el = document.getElementById(id);
-        if (el && !observed.has(el)) {
-          observed.add(el);
-          obs.observe(el);
-        }
-      });
-    };
-    observeIds();
-    const mainEl = document.querySelector('main');
-    const mut = mainEl ? new MutationObserver(observeIds) : null;
-    if (mut && mainEl) mut.observe(mainEl, { childList: true, subtree: true });
-    return () => {
-      mut?.disconnect();
-      obs.disconnect();
-    };
-  }, [pathname]);
-  return active;
-}
 
 function isDesktopMotionViewport() {
   return window.innerWidth >= 768 && !matchMedia('(pointer: coarse)').matches;
@@ -134,19 +77,12 @@ function scheduleAfterFirstPaint(cb) {
   return cleanup;
 }
 
-// Desktop: Lenis + GSAP ScrollTrigger + cursor pill.
-// Mobile (<768px / touch): zero Three/GSAP/Lenis overhead, native touch scroll, safe reveals.
 export function MotionLayer() {
-  const pill = useRef(null);
   const { pathname } = useLocation();
   const [paused, setPaused] = useState(false);
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? isDesktopMotionViewport() : false
   );
-  const activeSection = useActiveSection();
-  const active = useRef(activeSection);
-  const cachedWidth = useRef(180);
-  const lastText = useRef('');
 
   useEffect(() => {
     const updateViewport = () => setIsDesktop(isDesktopMotionViewport());
@@ -159,16 +95,6 @@ export function MotionLayer() {
       mqPointer.removeEventListener('change', updateViewport);
     };
   }, []);
-
-  useEffect(() => {
-    active.current = activeSection;
-    const label = SECTION_LABELS[activeSection] || cursorLabels.default;
-    if (pill.current && label !== lastText.current) {
-      pill.current.textContent = label;
-      lastText.current = label;
-      cachedWidth.current = pill.current.offsetWidth || 180;
-    }
-  }, [activeSection]);
 
   // ── Desktop-only Lenis Smooth Scroll + GSAP Ticker Sync ───────────────────
   useEffect(() => {
@@ -227,15 +153,15 @@ export function MotionLayer() {
     };
   }, [isDesktop, paused]);
 
-  // ── Route Reveals (Desktop untouched; Mobile <768px kinetic GSAP.matchMedia) + Desktop Cursor Pill ──
+  // Route reveals
   useEffect(() => {
     document.documentElement.classList.add('page-loaded');
     document.documentElement.classList.toggle('home-route', pathname === '/');
     document.documentElement.classList.toggle('motion-paused', paused);
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const touch = matchMedia('(hover: none), (pointer: coarse)');
-    const desktopCards = '.timeline-row,.skill-group,.project-card,.event-card,.about-bento article';
+    // Keep event cards out of opacity reveals so a missed scroll trigger cannot hide them.
+    const desktopCards = '.timeline-row,.skill-group,.project-card,.about-bento article';
     const desktopHeaders = '.section-heading,.tree-root,.footer-copy';
     const useDesktopPath = isDesktop || window.innerWidth >= 768;
 
@@ -249,17 +175,12 @@ export function MotionLayer() {
     let onMobileScrollSafety = null;
     let onViewportResize = null;
 
-    if (!isDesktop && pill.current) {
-      pill.current.style.opacity = '0';
-    }
-
     const animated = new WeakSet();
     const seenMobile = new WeakSet();
     let gsapApi = null;
     let stApi = null;
     let revealRaf = 0;
 
-    // Desktop (>= 768px): preserve exact existing behavior untouched
     const bindDesktopReveals = () => {
       if (!gsapApi || !stApi || cancelled) return;
       const staticMode = paused || reduced.matches;
@@ -371,7 +292,6 @@ export function MotionLayer() {
       '.section-heading .section-description',
       '.page-title',
       '.page-title sup',
-      '.filters button',
       '.event-banner',
       '.timeline-row',
       '.timeline-row .role-icon',
@@ -380,8 +300,6 @@ export function MotionLayer() {
       '.skill-group',
       '.skill-pills > span',
       '.project-card',
-      '.event-card',
-      '.event-badge',
       '.project-card .tags > span',
       '.project-availability',
       '.profile-card',
@@ -503,12 +421,6 @@ export function MotionLayer() {
           { isStatic, foldY, stagger: 0.06, duration: 0.48 }
         );
         animateMobileGroup(
-          document.querySelectorAll('.filters button'),
-          { opacity: 0, y: 10, scale: 0.88 },
-          { opacity: 1, y: 0, scale: 1 },
-          { isStatic, foldY, stagger: 0.06, duration: 0.42, ease: 'back.out(1.6)' }
-        );
-        animateMobileGroup(
           document.querySelectorAll('.event-banner'),
           { opacity: 0, y: 18, scale: 0.96 },
           { opacity: 1, y: 0, scale: 1 },
@@ -613,25 +525,25 @@ export function MotionLayer() {
           { isStatic, foldY, stagger: 0.028, duration: 0.42, ease: 'back.out(1.7)' }
         );
 
-        // 4. Work & Hackathon Cards + Scroll-Linked Inner Image Parallax + Badges
+        // 4. Work cards and badges. Keep event photos at their original zoom.
         animateMobileGroup(
-          document.querySelectorAll('.project-card, .event-card'),
+          document.querySelectorAll('.project-card'),
           { opacity: 0, y: 28, scale: 0.94 },
           { opacity: 1, y: 0, scale: 1 },
           { isStatic, foldY, stagger: 0.08, duration: 0.55 }
         );
         animateMobileGroup(
-          document.querySelectorAll('.event-badge, .project-card .tags > span, .project-availability'),
+          document.querySelectorAll('.project-card .tags > span, .project-availability'),
           { opacity: 0, y: 8, scale: 0.86 },
           { opacity: 1, y: 0, scale: 1 },
           { isStatic, foldY, stagger: 0.03, duration: 0.4, ease: 'back.out(1.5)' }
         );
 
         if (!isStatic) {
-          document.querySelectorAll('.project-visual > img, .project-visual > .project-art, .event-photo-button > img').forEach(mediaEl => {
+          document.querySelectorAll('.project-visual > img').forEach(mediaEl => {
             if (mediaEl.dataset.parallaxBound) return;
             mediaEl.dataset.parallaxBound = '1';
-            const frame = mediaEl.closest('.project-card, .event-card') || mediaEl.parentElement;
+            const frame = mediaEl.closest('.project-card') || mediaEl.parentElement;
             gsapApi.fromTo(
               mediaEl,
               { yPercent: -5, scale: 1.08 },
@@ -772,73 +684,6 @@ export function MotionLayer() {
       });
     });
 
-    // Cursor follower pill (desktop fine pointer only)
-    let frame, x = 0, y = 0, tx = 0, ty = 0, visible = false, lastTick = 0;
-
-    const hide = () => {
-      visible = false;
-      cancelAnimationFrame(frame);
-      frame = undefined;
-      if (pill.current) pill.current.style.opacity = '0';
-    };
-
-    const allowed = () => !paused && !reduced.matches && !touch.matches && window.innerWidth >= 768;
-
-    const move = e => {
-      if (!allowed() || e.pointerType === 'touch' || !pill.current) return;
-      const nextLabel =
-        getSectionLabel(e.target) ||
-        (pathname === '/about'
-          ? cursorLabels.about
-          : pathname === '/work'
-            ? cursorLabels.work
-            : pathname === '/hackathons'
-              ? cursorLabels.hackathons
-              : SECTION_LABELS[active.current]) ||
-        cursorLabels.default;
-
-      if (nextLabel !== lastText.current) {
-        pill.current.textContent = nextLabel;
-        lastText.current = nextLabel;
-        cachedWidth.current = pill.current.offsetWidth || 180;
-      }
-
-      tx = Math.max(8, Math.min(e.clientX + 20, window.innerWidth - cachedWidth.current - 12));
-      ty = Math.max(8, Math.min(e.clientY + 24, window.innerHeight - 50));
-
-      if (!visible) {
-        x = tx;
-        y = ty;
-        visible = true;
-        pill.current.style.opacity = '1';
-      }
-      if (frame === undefined) frame = requestAnimationFrame(tick);
-    };
-
-    const tick = time => {
-      frame = undefined;
-      if (document.hidden) return;
-      const dt = lastTick ? Math.min(time - lastTick, 40) : 16.67;
-      lastTick = time;
-      const blend = 1 - Math.exp(-dt / 65);
-      x += (tx - x) * blend;
-      y += (ty - y) * blend;
-      if (pill.current) pill.current.style.transform = `translate3d(${x}px,${y}px,0)`;
-      if (visible && Math.abs(tx - x) + Math.abs(ty - y) > 0.1) {
-        frame = requestAnimationFrame(tick);
-      }
-    };
-
-    const restart = () => { hide(); lastTick = 0; };
-    restart();
-    if (isDesktop) {
-      reduced.addEventListener('change', restart);
-      touch.addEventListener('change', restart);
-      window.addEventListener('pointermove', move, { passive: true });
-      document.addEventListener('pointerleave', hide);
-      window.addEventListener('blur', hide);
-    }
-
     return () => {
       cancelled = true;
       cancelInitSchedule();
@@ -852,21 +697,12 @@ export function MotionLayer() {
       if (!isDesktop) window.__refreshScrollTriggers = null;
       if (mm) mm.revert();
       if (gsapCtx) gsapCtx.revert();
-      cancelAnimationFrame(frame);
-      if (isDesktop) {
-        reduced.removeEventListener('change', restart);
-        touch.removeEventListener('change', restart);
-        window.removeEventListener('pointermove', move);
-        document.removeEventListener('pointerleave', hide);
-        window.removeEventListener('blur', hide);
-      }
     };
   }, [pathname, paused, isDesktop]);
 
   return (
     <>
       <div className="cosmic-dust" aria-hidden="true" />
-      <div ref={pill} className="live-cursor" aria-hidden="true" />
       <button
         className="motion-control"
         type="button"

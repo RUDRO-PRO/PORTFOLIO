@@ -1,15 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ArrowUpRight, Code2, Github, Network, Plus, ShieldCheck, Sparkles, UserRound, X,
+  ArrowUpRight, Code2, Github, Network, Plus, UserRound, X,
 } from 'lucide-react';
 import { profile, projects } from '../data/portfolioConfig';
 import { External, hasImage } from '../components/SharedUI';
 
 const Marks = {
   reconnect: Network,
-  hackmate: ShieldCheck,
   kaamconnect: UserRound,
-  forgeai: Sparkles,
 };
 
 function ProjectVisual({ project }) {
@@ -37,13 +35,13 @@ function ProjectVisual({ project }) {
           <div className="art-center">
             <span className="art-icon"><Mark size={36} strokeWidth={1.4} /></span>
             <span className="art-wordmark">
-              {project.name === 'Rudro-ForgeAI' ? 'forge' : project.name.toLowerCase()}
+              {project.name.toLowerCase()}
               <span className="art-dot">.</span>
             </span>
             <p>{project.tagline}</p>
           </div>
           <span className="art-bottom">
-            {project.tags[0]} <span>{project.id === 'hackmate' ? '•' : '✦'}</span> {project.tags[1]}
+            {project.tags[0]} <span>✦</span> {project.tags[1]}
           </span>
         </div>
       )}
@@ -113,11 +111,7 @@ function ProjectModal({ project, close }) {
 }
 
 export default function WorkPage() {
-  const [filter, setFilter] = useState('All');
   const [selected, setSelected] = useState(null);
-  const items = filter === 'All'
-    ? projects
-    : projects.filter(p => (p.categories || [p.type]).includes(filter));
 
   return (
     <section className="shell page-content work-page">
@@ -128,23 +122,9 @@ export default function WorkPage() {
       </h1>
       <div className="work-toolbar">
         <p className="muted">A collection of experiments, platforms, and problems worth solving.</p>
-        <div className="filters" aria-label="Filter projects">
-          {['All', 'Full-stack', 'AI'].map(type => (
-            <button
-              key={type}
-              type="button"
-              aria-pressed={filter === type}
-              className={type === filter ? 'selected' : ''}
-              onClick={() => setFilter(type)}
-            >
-              {type}
-            </button>
-          ))}
-        </div>
       </div>
-      <p className="sr-only" role="status">{items.length} projects shown</p>
       <div className="project-grid">
-        {items.map(project => (
+        {projects.map(project => (
           <article key={project.id} className="project-card">
             <button
               type="button"
@@ -161,14 +141,12 @@ export default function WorkPage() {
                 <Plus size={21} />
               </div>
             </button>
-            {['reconnect', 'hackmate'].includes(project.id) && (
-              <p className="project-card-summary">{project.description}</p>
-            )}
+            <p className="project-card-summary">{project.description}</p>
             <div className="tags">{project.tags.map(t => <span key={t}>{t}</span>)}</div>
             <p className={`project-availability ${project.url ? 'is-live' : ''}`}>
               {project.url ? 'Live demo available' : 'Project details & build overview'}
             </p>
-            {['reconnect', 'hackmate'].includes(project.id) && (
+            {project.url && (
               <External
                 href={project.url}
                 className="text-link project-live-link"
